@@ -1,0 +1,98 @@
+# 분석 전체의 기준값을 한 곳에 모은 파일. 스크립트 안에는 숫자를 직접 쓰지 않음.
+# 각 값의 근거는 docs/decision_log.md, 검증 기준의 정의는 docs/analysis_plan.md 참고.
+
+[data]
+sample_id = "V1_Human_Lymph_Node"
+provider = "10x Genomics 공개 데이터셋 (Spatial Gene Expression)"
+download_base = "https://exampledata.scverse.org/scanpy/visium/1.1.0/V1_Human_Lymph_Node"  # scanpy가 내려받는 scverse 미러
+matrix_file = "filtered_feature_bc_matrix.h5"
+spatial_file = "V1_Human_Lymph_Node_spatial.tar.gz"
+sha256_matrix = "86fd533eb907450e7125b9820183a0ca73776eeafcc5eddae5695b6aabfd9139"
+sha256_spatial = "812808883366ff9623dc8354847a7211b0d922b2bfc4c9359d6e12e993ea6a73"
+expected_software = "spaceranger-1.1.0"
+expected_spots = 4035
+expected_genes = 36601
+
+[seed]
+value = 0
+
+[qc]
+min_counts = 5000        # spot당 총 count 하한
+min_genes = 1000         # spot당 검출 유전자 수 하한
+max_pct_mt = 20.0        # 미토콘드리아 비율 상한(%)
+min_spots_per_gene = 10  # 유전자가 검출돼야 하는 최소 spot 수
+mad_k = 3.0              # 이상값 점검용 MAD 배수 (제거 기준이 아니라 비교용)
+
+[cluster]
+n_hvg = 2000
+n_pcs = 30
+n_neighbors = 15
+resolution = 0.8
+
+[sensitivity]
+resolutions = [0.3, 0.5, 0.8, 1.0, 1.5]
+seeds = [1, 2, 3, 4, 5]
+n_pcs = [15, 20, 40, 50]
+
+[spatial]
+n_rings = 1              # 벌집 격자에서 바로 맞닿은 spot만 이웃으로 봄
+n_label_perms = 1000     # 클러스터 라벨 섞기 횟수
+
+[moran]
+n_perms = 100            # 순열 검정 횟수
+n_perm_genes = 300       # 순열 검정을 적용할 상위/하위 유전자 수
+n_shuffle_genes = 200    # 위치 셔플 대조에 쓸 상위 유전자 수
+manual_check_genes = ["IGKC", "CCL21", "CR2", "ACTB"]
+
+# 알려진 림프절 표지 유전자 묶음 (검증 V07과 그림에 사용)
+[markers]
+"B세포" = ["MS4A1", "CD79A", "CD19", "CR2"]
+"배중심" = ["MKI67", "AICDA", "BCL6", "RGS13"]
+"T세포" = ["CD3E", "CD3D", "IL7R", "CCR7"]
+"T세포 구역 기질/수지상세포" = ["CCL19", "CCL21", "LAMP3"]
+"형질세포" = ["JCHAIN", "IGHG1", "MZB1", "XBP1"]
+"대식세포" = ["CD68", "C1QA", "LYZ"]
+"혈관/림프관/기질" = ["PECAM1", "VWF", "LYVE1", "COL1A1"]
+
+# 검증 기준. kind = "필수"는 미달 시 분석 결과를 쓰지 않음, "참고"는 미달 시 한계로 기록함.
+[validation]
+max_qc_removed_frac = 0.05          # V04
+norm_total_rel_tol = 1e-3           # V05
+min_seed_ari_mean = 0.80            # V08
+min_pcs_ari_min = 0.80              # V09
+moran_manual_abs_tol = 1e-4         # V10
+max_shuffled_abs_I = 0.05           # V11
+min_top_perm_sig_frac = 0.95        # V12
+max_null_perm_sig_frac = 0.10       # V12
+max_I_mean_expr_spearman = 0.30     # V13
+max_depth_eta2_by_cluster = 0.30    # V14
+edge_depth_ratio_range = [0.8, 1.25]  # V16
+repro_moran_abs_tol = 1e-6          # V15
+
+# 클러스터 번호에 붙인 추정 이름. results/cluster_markers.csv의 대표 유전자를 보고 붙인 것이며
+# 병리 판독으로 확인한 것이 아님. 클러스터 수가 달라지면 이름을 쓰지 않고 번호만 씀.
+[cluster_labels]
+"0" = "0 형질세포 많은 구역"
+"1" = "1 T세포 구역"
+"2" = "2 림프동(대식세포/림프관)"
+"3" = "3 인터페론 반응 구역"
+"4" = "4 B세포 여포"
+"5" = "5 B세포 많은 혼합 구역"
+"6" = "6 염증/기질 반응 구역"
+"7" = "7 미토콘드리아 비율 높은 구역"
+"8" = "8 배중심"
+"9" = "9 혈관 주변"
+
+# 이름을 붙일 때 근거로 삼은 유전자. 실행할 때마다 각 클러스터의 대표 유전자에 이 유전자가
+# 하나 이상 들어 있는지 확인함(검증 V07b). 번호가 바뀌면 이 검증이 실패함.
+[cluster_label_evidence]
+"0" = ["IGHG1", "IGKC", "XBP1", "MZB1", "JCHAIN"]
+"1" = ["CD3E", "CD3D", "IL7R", "CCR7", "CCL19", "CCL21"]
+"2" = ["LYVE1", "MARCO", "CD209", "CLEC4M", "STAB1"]
+"3" = ["ISG15", "IFI6", "MX1", "IFI44L"]
+"4" = ["CXCL13", "FDCSP", "CR2", "FCER2", "MS4A1"]
+"5" = ["MS4A1", "CD19", "CD37", "BANK1"]
+"6" = ["CCL20", "SERPINE1", "CHI3L1", "VIM"]
+"7" = ["MT-ND3", "MT-CO3", "MT-ATP6", "MT-CO1"]
+"8" = ["RGS13", "MEF2B", "AICDA", "BCL6"]
+"9" = ["ACKR1", "VWF", "SPARCL1"]

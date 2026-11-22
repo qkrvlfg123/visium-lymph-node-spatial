@@ -1,0 +1,17 @@
+{
+  "chemistry": "Spatial 3' v1",
+  "download_base": "https://exampledata.scverse.org/scanpy/visium/1.1.0/V1_Human_Lymph_Node",
+  "is_integer_counts": true,
+  "n_duplicated_gene_names": 10,
+  "n_genes": 36601,
+  "n_spots": 4035,
+  "nonzero_frac": 0.160592,
+  "sha256_matrix": "86fd533eb907450e7125b9820183a0ca73776eeafcc5eddae5695b6aabfd9139",
+  "sha256_matrix_match": true,
+  "sha256_spatial": "812808883366ff9623dc8354847a7211b0d922b2bfc4c9359d6e12e993ea6a73",
+  "sha256_spatial_match": true,
+  "software_version": "spaceranger-1.1.0",
+  "um_per_px": 0.614594,
+  "x_max": 8745.0,
+  "x_min": 0.0
+}

@@ -1,37 +1,21 @@
 """2단계: 품질관리(QC).
 
 하는 일: spot마다 (1) 총 count, (2) 검출 유전자 수, (3) 미토콘드리아 유전자 비율을 계산하고,
-    측정이 제대로 안 된 spot과 거의 검출되지 않은 유전자를 제거함.
+        config.toml의 고정 기준에 미달하는 spot과 거의 검출되지 않은 유전자를 제거함.
 필요한 이유: 조직이 얇게 덮였거나 찢어진 자리의 spot은 mRNA가 거의 안 잡혀 숫자가 불안정함.
-    그대로 두면 뒤의 클러스터링에서 "품질이 나쁜 spot끼리" 한 무리가 되어 생물학적 해석을 흐림.
+            그대로 두면 뒤의 클러스터링에서 "품질이 나쁜 spot끼리" 한 무리가 되어 생물학적 해석을 흐림.
 생물학적 의미: 미토콘드리아 비율이 높으면 세포가 손상돼 세포질 mRNA가 빠져나간 신호일 수 있음.
     단, 공간 데이터에서 count가 낮거나 높은 것은 품질뿐 아니라 "그 자리의 세포 밀도"도 반영하므로
-    단일세포 분석보다 느슨한 기준을 쓰고, 반드시 조직 위 위치를 같이 보고 판단함.
+    단일세포 분석보다 느슨한 기준을 쓰고, 조직 위 위치를 같이 보고 판단함.
 """
-import warnings
-from pathlib import Path
+from common import CFG, DATA, FIG, plt, save_metrics, set_seed
 
-warnings.filterwarnings("ignore")
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import scanpy as sc
 
-plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
-
-ROOT = Path(__file__).resolve().parents[1]
-FIG = ROOT / "figures"
-DATA = ROOT / "data"
-
-# 기준값 (분포와 조직 위 위치를 보고 정함. 아래 출력 참고)
-MIN_COUNTS = 5000   # spot당 총 count 하한
-MIN_GENES = 1000    # spot당 검출 유전자 수 하한
-MAX_MT = 20.0       # 미토콘드리아 비율 상한(%)
-MIN_SPOTS = 10      # 유전자가 검출돼야 하는 최소 spot 수
+set_seed()
+Q = CFG["qc"]
+MIN_COUNTS, MIN_GENES, MAX_MT, MIN_SPOTS = Q["min_counts"], Q["min_genes"], Q["max_pct_mt"], Q["min_spots_per_gene"]
 
 adata = sc.read_h5ad(DATA / "step1_raw.h5ad")
 
@@ -41,11 +25,11 @@ sc.pp.calculate_qc_metrics(adata, qc_vars=["mt"], inplace=True, percent_top=None
 
 obs = adata.obs
 print("=== QC 지표 분포 (최소 / 1% / 5% / 중앙값 / 95% / 99% / 최대) ===")
+quant = {}
 for col in ["total_counts", "n_genes_by_counts", "pct_counts_mt"]:
     q = np.percentile(obs[col], [0, 1, 5, 50, 95, 99, 100])
+    quant[col] = q
     print(f"{col:20s}", np.round(q, 2))
-print("미토콘드리아 유전자 수:", int(adata.var["mt"].sum()))
-print("총 count와 유전자 수의 상관계수:", round(np.corrcoef(obs.total_counts, obs.n_genes_by_counts)[0, 1], 3))
 
 fail_counts = obs.total_counts < MIN_COUNTS
 fail_genes = obs.n_genes_by_counts < MIN_GENES
@@ -90,13 +74,27 @@ fig.savefig(FIG / "02_qc_spatial.png", dpi=150)
 
 # 거르기
 n_spots0, n_genes0 = adata.shape
+n_genes_never = int((adata.var.n_cells_by_counts == 0).sum())
 adata = adata[adata.obs.qc_pass].copy()
 sc.pp.filter_genes(adata, min_cells=MIN_SPOTS)  # scanpy 용어로는 cells지만 여기서는 spot
 print("\n=== 거른 뒤 ===")
 print(f"spot: {n_spots0} -> {adata.n_obs} ({n_spots0 - adata.n_obs}개 제거)")
 print(f"유전자: {n_genes0} -> {adata.n_vars} ({n_genes0 - adata.n_vars}개 제거)")
-print(f"남은 spot의 중앙값: 총 count {np.median(adata.obs.total_counts):.0f}, 유전자 수 {np.median(adata.obs.n_genes_by_counts):.0f}")
 
+save_metrics("step2_qc", {
+    "thresholds": {"min_counts": MIN_COUNTS, "min_genes": MIN_GENES, "max_pct_mt": MAX_MT, "min_spots_per_gene": MIN_SPOTS},
+    "quantiles_0_1_5_50_95_99_100": quant,
+    "n_fail_counts": int(fail_counts.sum()),
+    "n_fail_genes": int(fail_genes.sum()),
+    "n_fail_mt": int(fail_mt.sum()),
+    "n_spots_before": n_spots0,
+    "n_spots_after": adata.n_obs,
+    "removed_frac": (n_spots0 - adata.n_obs) / n_spots0,
+    "n_genes_before": n_genes0,
+    "n_genes_after": adata.n_vars,
+    "n_genes_never_detected": n_genes_never,
+    "median_counts_after": float(np.median(adata.obs.total_counts)),
+    "median_genes_after": float(np.median(adata.obs.n_genes_by_counts)),
+})
 del adata.obs["qc_label"]
 adata.write(DATA / "step2_qc.h5ad")
-print("저장:", DATA / "step2_qc.h5ad")

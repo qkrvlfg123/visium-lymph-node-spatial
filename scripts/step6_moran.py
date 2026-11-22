@@ -7,117 +7,103 @@
     Moran's I는 좌표를 써야만 계산되므로, 위치 정보가 있는 공간전사체에서만 할 수 있는 분석임.
 생물학적 의미: 공간적으로 뭉쳐 발현하는 유전자는 조직 구조(여포, 혈관, 림프동 등)나
     국소 신호(케모카인 등)를 반영함. 클러스터를 미리 정하지 않고도 찾을 수 있음.
+점검: 공식 직접 계산과의 일치, 위치 셔플 음성 대조, 순열 검정, 발현량에 따른 편향.
 """
-import warnings
-from pathlib import Path
+from common import CFG, DATA, FIG, OUT, SEED, plt, save_metrics, set_seed, sha256_text
 
-warnings.filterwarnings("ignore")
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import scanpy as sc
 import squidpy as sq
 
-plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
-
-ROOT = Path(__file__).resolve().parents[1]
-FIG = ROOT / "figures"
-DATA = ROOT / "data"
-OUT = ROOT / "results"
-
+set_seed()
+M = CFG["moran"]
 adata = sc.read_h5ad(DATA / "step5_spatial.h5ad")
 
 # 공간 이웃 그래프: 벌집 격자에서 바로 맞닿은 spot(최대 6개)을 이웃으로 봄.
 # (4단계의 이웃 그래프는 "발현이 비슷한 spot", 여기는 "위치가 가까운 spot". 서로 다른 그래프임)
-sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=1)
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=CFG["spatial"]["n_rings"])
 
 # 전체 유전자에 대해 Moran's I 계산. p값은 정규분포 근사(해석적 계산)로 구함.
-# (전체 유전자에 순열 검정을 하면 이 PC에서 40분 이상 걸려, 순열 검정은 아래에서 일부 유전자에만 함)
+# n_jobs=1: Windows에서 다중 프로세스로 돌리면 멈추는 것을 확인함.
 sq.gr.spatial_autocorr(adata, mode="moran", genes=adata.var_names, n_perms=None, n_jobs=1, show_progress_bar=False)
 res = adata.uns["moranI"].copy()
 res["highly_variable"] = adata.var.loc[res.index, "highly_variable"].values
 res["mean_expr"] = np.asarray(adata[:, res.index].X.mean(axis=0)).ravel()
-res.to_csv(OUT / "moran_all_genes.csv")
+res.round(6).to_csv(OUT / "moran_all_genes.csv")
 
+n_sig = int(((res.pval_norm_fdr_bh < 0.05) & (res.I > 0)).sum())
 print("=== Moran's I 분포 (전체 유전자) ===")
 print(res.I.describe().round(3).to_string())
-sig = res[res.pval_norm_fdr_bh < 0.05]
-print(f"\n정규 근사 p값 FDR < 0.05 이면서 I > 0: {int((sig.I > 0).sum())} / {len(res)}")
-for thr in [0.1, 0.3, 0.5]:
-    print(f"I > {thr}: {(res.I > thr).sum()}개")
+print(f"\n정규 근사 p값 FDR < 0.05 이면서 I > 0: {n_sig} / {len(res)}")
 print("\n=== 상위 20개 ===")
 print(res.head(20)[["I", "pval_norm_fdr_bh", "highly_variable", "mean_expr"]].round(3).to_string())
 
-# --- 검증 0: 순열 검정(좌표를 100번 섞기)을 상위 300개와, I가 0에 가장 가까운 300개에 적용 ---
+# --- 점검 0: 순열 검정(좌표를 섞기)을 상위 유전자와, I가 0에 가장 가까운 유전자에 적용 ---
+n_pg = M["n_perm_genes"]
 tmp = adata.copy()
-near0 = list(res.I.abs().sort_values().index[:300])
-top300 = list(res.index[:300])
-sq.gr.spatial_autocorr(tmp, mode="moran", genes=top300 + near0, n_perms=100, n_jobs=1, seed=0, show_progress_bar=False)
+near0 = list(res.I.abs().sort_values().index[:n_pg])
+topn = list(res.index[:n_pg])
+sq.gr.spatial_autocorr(tmp, mode="moran", genes=topn + near0, n_perms=M["n_perms"], n_jobs=1, seed=SEED, show_progress_bar=False)
 perm_res = tmp.uns["moranI"]
-print("\n=== 검증 0: 순열 검정 (100회) ===")
-print(f"상위 300개 중 순열 p < 0.05: {int((perm_res.loc[top300, 'pval_sim'] < 0.05).sum())}개 (100회 순열로 나올 수 있는 최소 p는 약 0.0099)")
-print(f"I가 0에 가장 가까운 300개 중 순열 p < 0.05: {int((perm_res.loc[near0, 'pval_sim'] < 0.05).sum())}개 (우연 기대 약 15개)")
+top_sig = float((perm_res.loc[topn, "pval_sim"] < 0.05).mean())
+null_sig = float((perm_res.loc[near0, "pval_sim"] < 0.05).mean())
 del tmp
+print(f"\n=== 점검 0: 순열 검정 ({M['n_perms']}회) ===")
+print(f"상위 {n_pg}개 중 순열 p < 0.05 비율: {top_sig:.3f}")
+print(f"I가 0에 가장 가까운 {n_pg}개 중 순열 p < 0.05 비율: {null_sig:.3f}")
 
-# --- 검증 1: 한 유전자의 Moran's I를 공식대로 직접 계산해 squidpy 값과 비교 ---
+# --- 점검 1: Moran's I를 공식대로 직접 계산해 squidpy 값과 비교 ---
 # I = (N / W) * sum_ij w_ij (x_i - m)(x_j - m) / sum_i (x_i - m)^2
-# squidpy는 가중치를 행 정규화함(각 spot의 이웃 가중치 합이 1). 가장자리 spot은 이웃이 6개보다 적어서
-# 정규화하지 않으면 값이 1% 안팎 달라짐. 같은 조건으로 맞춰 비교함.
+# squidpy는 가중치를 행 정규화함(각 spot의 이웃 가중치 합이 1). 같은 조건으로 맞춰 비교함.
 A = adata.obsp["spatial_connectivities"].tocsr().astype(float)
 deg = np.asarray(A.sum(axis=1)).ravel()
-print("\n이웃 수별 spot 수:", {int(k): int(v) for k, v in zip(*np.unique(deg, return_counts=True))})
 W = A.multiply(1 / np.maximum(deg, 1)[:, None]).tocsr()
 
 
 def moran_manual(x, w):
     z = x - x.mean()
-    return (len(x) / w.sum()) * (z @ (w @ z)) / (z @ z)
+    return float((len(x) / w.sum()) * (z @ (w @ z)) / (z @ z))
 
 
-print("\n=== 검증 1: 직접 계산과 비교 ===")
-for g in list(res.index[:3]) + ["ACTB"]:
+manual = {}
+print("\n=== 점검 1: 직접 계산과 비교 ===")
+for g in M["manual_check_genes"]:
     x = adata[:, g].X.toarray().ravel().astype(float)
-    print(f"{g}: 직접 {moran_manual(x, W):.4f}, squidpy {res.loc[g, 'I']:.4f}")
+    manual[g] = {"manual": moran_manual(x, W), "squidpy": float(res.loc[g, "I"])}
+    print(f"{g}: 직접 {manual[g]['manual']:.6f}, squidpy {manual[g]['squidpy']:.6f}")
+manual_max_diff = max(abs(v["manual"] - v["squidpy"]) for v in manual.values())
 
-# --- 검증 2: 음성 대조. spot 위치를 무작위로 섞으면 I가 0 근처로 떨어져야 한다 ---
-rng = np.random.default_rng(0)
-top200 = res.index[:200]
-X = adata[:, top200].X.toarray().astype(float)
+# --- 점검 2: 음성 대조. spot 위치를 무작위로 섞으면 I가 0 근처로 떨어져야 함 ---
+rng = np.random.default_rng(SEED)
+tops = res.index[: M["n_shuffle_genes"]]
+X = adata[:, tops].X.toarray().astype(float)
 perm = rng.permutation(adata.n_obs)
 shuf = np.array([moran_manual(X[perm, j], W) for j in range(X.shape[1])])
-real = res.loc[top200, "I"].values
-print("\n=== 검증 2: 위치를 섞은 음성 대조 (상위 200개 유전자) ===")
+real = res.loc[tops, "I"].values
+print(f"\n=== 점검 2: 위치를 섞은 음성 대조 (상위 {len(tops)}개 유전자) ===")
 print(f"실제: 평균 {real.mean():.3f} (최소 {real.min():.3f})")
 print(f"섞은 뒤: 평균 {shuf.mean():.4f}, 최대 절댓값 {np.abs(shuf).max():.4f}")
-print(f"이론상 무작위 기대값 -1/(N-1) = {-1 / (adata.n_obs - 1):.5f}")
 
-# --- 검증 3: HVG와 SVG는 같은 것이 아니다 ---
+# --- 점검 3: HVG와 SVG는 같은 것이 아님 ---
 n = 500
 top_svg = set(res.index[:n])
 hvg_rank = adata.var.sort_values("dispersions_norm", ascending=False)
-top_hvg = set(hvg_rank.index[:n])
-print(f"\n=== 검증 3: 상위 {n}개 SVG와 상위 {n}개 HVG의 겹침 ===")
-print(f"겹치는 유전자: {len(top_svg & top_hvg)}개")
-hv_only = res.loc[[g for g in hvg_rank.index[:n] if g not in top_svg]].sort_values("I")
-print("HVG 상위인데 Moran's I가 낮은 예:", [(g, round(float(i), 3)) for g, i in hv_only.I.head(5).items()])
-sv_only = [g for g in res.index[:n] if not adata.var.loc[g, "highly_variable"]]
-print(f"SVG 상위 {n}개 중 HVG 2000개에 들지 못한 유전자: {len(sv_only)}개, 예: {sv_only[:8]}")
-rho = res[["I", "mean_expr"]].corr(method="spearman").iloc[0, 1]
-print(f"\nMoran's I와 평균 발현량의 순위 상관(Spearman): {rho:.3f}")
+overlap = len(top_svg & set(hvg_rank.index[:n]))
+sv_not_hvg = [g for g in res.index[:n] if not adata.var.loc[g, "highly_variable"]]
+print(f"\n=== 점검 3: 상위 {n}개 SVG와 상위 {n}개 HVG의 겹침: {overlap}개 ===")
+print(f"SVG 상위 {n}개 중 HVG에 들지 못한 유전자: {len(sv_not_hvg)}개")
 
-# --- 미토콘드리아/리보솜 유전자가 상위에 얼마나 있는지 (해석 주의 대상) ---
+# --- 점검 4: 발현량에 따른 편향 ---
+rho = float(res[["I", "mean_expr"]].corr(method="spearman").iloc[0, 1])
 top100 = res.index[:100]
-mt = [g for g in top100 if g.startswith("MT-")]
-ribo = [g for g in top100 if g.startswith(("RPS", "RPL"))]
-ig = [g for g in top100 if g.startswith(("IGH", "IGK", "IGL"))]
-print(f"\n상위 100개 중 미토콘드리아 {len(mt)}개, 리보솜 {len(ribo)}개, 면역글로불린 {len(ig)}개")
+n_mt = sum(g.startswith("MT-") for g in top100)
+n_ribo = sum(g.startswith(("RPS", "RPL")) for g in top100)
+n_ig = sum(g.startswith(("IGH", "IGK", "IGL")) for g in top100)
+print("\n=== 점검 4: 발현량 편향 ===")
+print(f"Moran's I와 평균 발현량의 순위 상관(Spearman): {rho:.3f}")
+print(f"상위 100개 중 미토콘드리아 {n_mt}개, 리보솜 {n_ribo}개, 면역글로불린 {n_ig}개")
 
-# 그림 6-1: 상위 SVG 8개(면역글로불린/미토콘드리아는 대표 1개씩만) + 대조 2개
+# 그림 6-1: 상위 SVG 6개(면역글로불린/미토콘드리아는 대표 1개씩, 리보솜 제외) + 대조 2개
 picked, seen_ig, seen_mt = [], False, False
 for g in res.index:
     if g.startswith(("IGH", "IGK", "IGL")):
@@ -133,7 +119,7 @@ for g in res.index:
     picked.append(g)
     if len(picked) == 6:
         break
-low = res[(res.mean_expr > 1.0)].sort_values("I").index[:2].tolist()  # 발현은 충분한데 공간 패턴이 없는 유전자
+low = res[res.mean_expr > 1.0].sort_values("I").index[:2].tolist()  # 발현은 충분한데 공간 패턴이 없는 유전자
 show = picked + low
 fig, axes = plt.subplots(2, 4, figsize=(24, 12))
 for ax, g in zip(axes.ravel(), show):
@@ -143,7 +129,6 @@ for ax, g in zip(axes.ravel(), show):
     ax.set_ylabel("")
 fig.tight_layout()
 fig.savefig(FIG / "06_top_svg_spatial.png", dpi=130)
-print("그림에 쓴 유전자:", show)
 
 # 그림 6-2: I 분포 / 실제 대 섞은 뒤 / HVG 변동성 대 Moran's I
 fig, axes = plt.subplots(1, 3, figsize=(18, 5))
@@ -151,7 +136,7 @@ axes[0].hist(res.I, bins=100, color="#4c72b0")
 axes[0].set(title="전체 유전자의 Moran's I 분포", xlabel="Moran's I", ylabel="유전자 수", yscale="log")
 axes[1].hist(real, bins=40, color="#c44e52", label="실제 위치")
 axes[1].hist(shuf, bins=40, color="#8c8c8c", label="위치를 섞은 뒤")
-axes[1].set(title="상위 200개 유전자: 실제 대 음성 대조", xlabel="Moran's I", ylabel="유전자 수")
+axes[1].set(title=f"상위 {len(tops)}개 유전자: 실제 대 음성 대조", xlabel="Moran's I", ylabel="유전자 수")
 axes[1].legend()
 d = adata.var.loc[res.index, "dispersions_norm"]
 axes[2].scatter(d, res.I, s=3, alpha=0.3, c=np.where(res.highly_variable, "#dd8452", "#8c8c8c"))
@@ -159,5 +144,31 @@ axes[2].set(title="변동성(HVG 기준) 대 Moran's I (주황: HVG)", xlabel="�
 fig.tight_layout()
 fig.savefig(FIG / "06_moran_validation.png", dpi=150)
 
+fingerprint = sha256_text(",".join(f"{g}:{i:.6f}" for g, i in sorted(res.I.items())))
+save_metrics("step6_moran", {
+    "n_genes": int(len(res)),
+    "I_median": float(res.I.median()),
+    "I_max": float(res.I.max()),
+    "n_I_gt_0.1": int((res.I > 0.1).sum()),
+    "n_I_gt_0.3": int((res.I > 0.3).sum()),
+    "n_I_gt_0.5": int((res.I > 0.5).sum()),
+    "n_sig_fdr_positive": n_sig,
+    "top20": {g: float(i) for g, i in res.I.head(20).items()},
+    "perm_top_sig_frac": top_sig,
+    "perm_null_sig_frac": null_sig,
+    "manual_check": manual,
+    "manual_max_abs_diff": manual_max_diff,
+    "edge_spots": int((deg < 6).sum()),
+    "shuffle_real_mean": float(real.mean()),
+    "shuffle_mean": float(shuf.mean()),
+    "shuffle_max_abs": float(np.abs(shuf).max()),
+    "svg_hvg_overlap_top500": overlap,
+    "svg_top500_not_hvg": len(sv_not_hvg),
+    "I_mean_expr_spearman": rho,
+    "top100_n_mt": n_mt,
+    "top100_n_ribo": n_ribo,
+    "top100_n_ig": n_ig,
+    "figure_genes": show,
+    "moran_I_sha256": fingerprint,
+})
 adata.write(DATA / "step6_moran.h5ad")
-print("\n저장:", OUT / "moran_all_genes.csv")

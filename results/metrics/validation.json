@@ -1,0 +1,143 @@
+{
+  "checks": [
+    {
+      "criterion": "두 파일의 SHA-256이 config와 일치",
+      "id": "V01",
+      "kind": "필수",
+      "name": "원본 파일 무결성",
+      "observed": "행렬 True, 공간 True",
+      "passed": true
+    },
+    {
+      "criterion": "spot 4035, 유전자 36601, spaceranger-1.1.0",
+      "id": "V02",
+      "kind": "필수",
+      "name": "데이터 크기와 생성 소프트웨어",
+      "observed": "spot 4035, 유전자 36601, spaceranger-1.1.0",
+      "passed": true
+    },
+    {
+      "criterion": "NaN, 무한대, 음수, 비정수 count, 좌표 결측·범위 이탈, 중복 바코드·좌표가 모두 0",
+      "id": "V03",
+      "kind": "필수",
+      "name": "결측값과 형식",
+      "observed": "합계 0",
+      "passed": true
+    },
+    {
+      "criterion": "제거된 spot 비율 5% 이하",
+      "id": "V04",
+      "kind": "필수",
+      "name": "QC 제거 비율",
+      "observed": "1.09% (44개)",
+      "passed": true
+    },
+    {
+      "criterion": "정규화 후 spot 총합의 상대 편차 0.001 미만",
+      "id": "V05",
+      "kind": "필수",
+      "name": "정규화 결과",
+      "observed": "0.00e+00",
+      "passed": true
+    },
+    {
+      "criterion": "옆 spot이 같은 클러스터일 비율이 라벨 섞기 전체의 최대값보다 큼",
+      "id": "V06",
+      "kind": "필수",
+      "name": "클러스터의 공간적 일관성",
+      "observed": "실제 0.511, 섞기 최대 0.127 (1000회)",
+      "passed": true
+    },
+    {
+      "criterion": "B세포, 배중심, T세포, 형질세포 묶음의 최고 클러스터가 서로 다름",
+      "id": "V07",
+      "kind": "필수",
+      "name": "알려진 표지 유전자와의 일치",
+      "observed": "B세포=4, 배중심=8, T세포=1, 형질세포=0",
+      "passed": true
+    },
+    {
+      "criterion": "이름을 붙인 클러스터마다 근거 유전자가 대표 유전자 15개 안에 1개 이상 있음",
+      "id": "V07b",
+      "kind": "필수",
+      "name": "클러스터 이름표의 근거",
+      "observed": "모두 있음",
+      "passed": true
+    },
+    {
+      "criterion": "시드를 바꾼 결과와의 평균 ARI 0.8 이상",
+      "id": "V08",
+      "kind": "참고",
+      "name": "난수 시드 안정성",
+      "observed": "평균 0.760 (최소 0.676)",
+      "passed": false
+    },
+    {
+      "criterion": "PC 개수를 바꾼 결과와의 최소 ARI 0.8 이상",
+      "id": "V09",
+      "kind": "참고",
+      "name": "PC 개수 민감도",
+      "observed": "최소 0.607",
+      "passed": false
+    },
+    {
+      "criterion": "공식 직접 계산과 squidpy 값의 차이 0.0001 미만",
+      "id": "V10",
+      "kind": "필수",
+      "name": "Moran's I 계산 정확성",
+      "observed": "최대 차이 0.00e+00",
+      "passed": true
+    },
+    {
+      "criterion": "위치를 섞은 뒤 I 절댓값의 최대값 0.05 미만",
+      "id": "V11",
+      "kind": "필수",
+      "name": "위치 셔플 음성 대조",
+      "observed": "최대 0.0242 (실제 평균 0.397)",
+      "passed": true
+    },
+    {
+      "criterion": "상위 유전자의 유의 비율 95% 이상, I가 0에 가까운 유전자의 유의 비율 10% 이하",
+      "id": "V12",
+      "kind": "필수",
+      "name": "순열 검정",
+      "observed": "상위 100.0%, 0 근처 0.0%",
+      "passed": true
+    },
+    {
+      "criterion": "I와 평균 발현량의 순위 상관 0.3 미만",
+      "id": "V13",
+      "kind": "참고",
+      "name": "Moran's I의 발현량 편향",
+      "observed": "0.567 (상위 100개 중 리보솜 38개)",
+      "passed": false
+    },
+    {
+      "criterion": "클러스터가 설명하는 log 총 count 분산 비율 0.3 미만",
+      "id": "V14",
+      "kind": "참고",
+      "name": "클러스터의 측정량 편향",
+      "observed": "0.080",
+      "passed": true
+    },
+    {
+      "criterion": "전체를 두 번 실행해 클러스터 라벨이 같고 Moran's I 최대 차이 1e-06 미만",
+      "id": "V15",
+      "kind": "필수",
+      "name": "재현성",
+      "observed": "라벨 동일 True, I 최대 차이 0.0e+00, 달라진 지표 0개",
+      "passed": true
+    },
+    {
+      "criterion": "가장자리와 내부의 총 count 중앙값 비가 0.8~1.25",
+      "id": "V16",
+      "kind": "참고",
+      "name": "가장자리 측정량 편향",
+      "observed": "1.120",
+      "passed": true
+    }
+  ],
+  "n_must_fail": 0,
+  "n_must_pending": 0,
+  "n_reference_fail": 3
+}

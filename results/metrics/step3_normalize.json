@@ -1,0 +1,25 @@
+{
+  "norm_total_max": 20330.003906,
+  "norm_total_min": 20329.996094,
+  "norm_total_rel_spread": 0.0,
+  "raw_total_max": 54921.0,
+  "raw_total_max_over_min": 10.841098,
+  "raw_total_min": 5066.0,
+  "target_sum": 20330.0,
+  "top10_var_genes": [
+    "IGKC",
+    "IGHG4",
+    "IGHG3",
+    "IGLC2",
+    "IGHG1",
+    "IGHM",
+    "EEF1A1",
+    "IGLC1",
+    "IGHA1",
+    "TMSB4X"
+  ],
+  "top10_var_share_after": 0.001282,
+  "top10_var_share_before": 0.900666,
+  "x_max_after": 8.318005,
+  "x_max_before": 8745.0
+}

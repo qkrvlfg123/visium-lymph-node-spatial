@@ -1,0 +1,50 @@
+{
+  "bias": {
+    "edge_interior_counts_ratio": 1.119984,
+    "fixed_fail_frac_edge": 0.017699,
+    "fixed_fail_frac_interior": 0.010281,
+    "median_counts_edge": 22482.0,
+    "median_counts_interior": 20073.5,
+    "moran_pct_mt": 0.773946,
+    "moran_total_counts": 0.550581,
+    "n_donors": 1,
+    "n_edge_spots": 339,
+    "n_isolated_spots": 3,
+    "n_sections": 1,
+    "spearman_counts_genes": 0.9736
+  },
+  "missing": {
+    "coords_nan": 0,
+    "coords_outside_image": 0,
+    "duplicated_barcodes": 0,
+    "duplicated_coords": 0,
+    "genes_zero_counts": 11414,
+    "mt_genes": 13,
+    "obs_nan": 0,
+    "spots_not_in_tissue": 0,
+    "spots_zero_counts": 0,
+    "x_inf": 0,
+    "x_nan": 0,
+    "x_negative": 0,
+    "x_non_integer": 0
+  },
+  "outliers": {
+    "counts_high_cut": 55946.988859,
+    "counts_low_cut": 7321.522532,
+    "genes_high_cut": 9982.655235,
+    "genes_low_cut": 3605.05298,
+    "mad_k": 3.0,
+    "n_both": 44,
+    "n_counts_high": 0,
+    "n_counts_low": 75,
+    "n_fixed_only": 0,
+    "n_fixed_rule_fail": 44,
+    "n_genes_high": 0,
+    "n_genes_low": 146,
+    "n_mad_low_fail": 146,
+    "n_mad_only": 102,
+    "n_pct_mt_high": 546,
+    "pct_mt_high_cut": 1.597954,
+    "pct_mt_max": 5.410122
+  }
+}

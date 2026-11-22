@@ -1,0 +1,48 @@
+{
+  "median_counts_after": 20333.0,
+  "median_genes_after": 6018.0,
+  "n_fail_counts": 44,
+  "n_fail_genes": 27,
+  "n_fail_mt": 0,
+  "n_genes_after": 19812,
+  "n_genes_before": 36601,
+  "n_genes_never_detected": 11414,
+  "n_spots_after": 3991,
+  "n_spots_before": 4035,
+  "quantiles_0_1_5_50_95_99_100": {
+    "n_genes_by_counts": [
+      23.0,
+      2112.9,
+      3893.7,
+      5999.0,
+      7534.3,
+      8113.26,
+      9168.0
+    ],
+    "pct_counts_mt": [
+      0.0,
+      0.632515,
+      0.733133,
+      0.989313,
+      2.64181,
+      4.351993,
+      5.410122
+    ],
+    "total_counts": [
+      23.0,
+      4136.3,
+      10017.5,
+      20239.0,
+      33411.9,
+      38982.66,
+      54931.0
+    ]
+  },
+  "removed_frac": 0.010905,
+  "thresholds": {
+    "max_pct_mt": 20.0,
+    "min_counts": 5000,
+    "min_genes": 1000,
+    "min_spots_per_gene": 10
+  }
+}

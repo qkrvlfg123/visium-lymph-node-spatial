@@ -1,0 +1,8 @@
+{
+  "n_runs": 2,
+  "cluster_labels_identical": true,
+  "moran_gene_order_identical": true,
+  "moran_max_abs_diff": 0.0,
+  "n_metric_diffs": 0,
+  "metric_diffs": []
+}

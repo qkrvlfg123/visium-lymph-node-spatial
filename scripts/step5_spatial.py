@@ -6,51 +6,31 @@
 생물학적 의미: 림프절은 B세포 여포(안쪽에 배중심), T세포 구역, 형질세포가 모이는 수질, 림프동으로 구획돼 있음.
     클러스터에 붙인 이름은 대표 유전자를 보고 붙인 "추정"이며, 병리 판독으로 확인한 것이 아님.
 """
-import warnings
-from pathlib import Path
+from common import CFG, DATA, FIG, SEED, plt, save_metrics, set_seed
 
-warnings.filterwarnings("ignore")
-
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import scanpy as sc
 import squidpy as sq
 
-plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
-
-ROOT = Path(__file__).resolve().parents[1]
-FIG = ROOT / "figures"
-DATA = ROOT / "data"
-
-# 4단계의 대표 유전자를 보고 붙인 추정 이름 (results/cluster_markers.csv 근거)
-LABELS = {
-    "0": "0 형질세포 많은 구역",
-    "1": "1 T세포 구역",
-    "2": "2 림프동(대식세포/림프관)",
-    "3": "3 인터페론 반응 구역",
-    "4": "4 B세포 여포",
-    "5": "5 B세포 많은 혼합 구역",
-    "6": "6 염증/기질 반응 구역",
-    "7": "7 미토콘드리아 비율 높은 구역",
-    "8": "8 배중심",
-    "9": "9 혈관 주변",
-}
-
+set_seed()
 adata = sc.read_h5ad(DATA / "step4_clustered.h5ad")
+cats = list(adata.obs.cluster.cat.categories)
+
+# 추정 이름은 config.toml에서 가져옴. 클러스터 구성이 config와 다르면 번호만 씀
+LABELS = CFG["cluster_labels"]
+labels_applied = set(cats) == set(LABELS)
+if not labels_applied:
+    print("경고: 클러스터 구성이 config의 이름표와 달라 번호만 사용함")
+    LABELS = {c: c for c in cats}
 adata.obs["region"] = adata.obs.cluster.map(LABELS).astype("category")
-adata.obs["region"] = adata.obs.region.cat.reorder_categories([LABELS[c] for c in adata.obs.cluster.cat.categories])
+adata.obs["region"] = adata.obs.region.cat.reorder_categories([LABELS[c] for c in cats])
 adata.uns["region_colors"] = adata.uns["cluster_colors"]
 
-# --- 검증: 클러스터가 공간적으로 모여 있는지 ---
+# --- 점검: 클러스터가 공간적으로 모여 있는지 ---
 # 각 spot의 바로 옆 spot(벌집 격자에서 최대 6개) 중 같은 클러스터인 비율을 세고,
 # 클러스터 라벨을 무작위로 섞었을 때의 비율과 비교함.
-sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=1)
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=CFG["spatial"]["n_rings"])
 A = adata.obsp["spatial_connectivities"].tocsr()
-print(f"공간 이웃 수: 평균 {A.sum(1).mean():.2f}개 (벌집 격자라 최대 6)")
 lab = adata.obs.cluster.cat.codes.values
 rows, cols = A.nonzero()
 
@@ -60,16 +40,18 @@ def same_frac(labels):
 
 
 obs_frac = same_frac(lab)
-rng = np.random.default_rng(0)
-null = np.array([same_frac(rng.permutation(lab)) for _ in range(1000)])
-print("\n=== 검증: 옆 spot이 같은 클러스터일 비율 ===")
+rng = np.random.default_rng(SEED)
+null = np.array([same_frac(rng.permutation(lab)) for _ in range(CFG["spatial"]["n_label_perms"])])
+per_cluster, expected = {}, {}
+print(f"공간 이웃 수: 평균 {A.sum(1).mean():.2f}개 (벌집 격자라 최대 6)")
+print("\n=== 점검: 옆 spot이 같은 클러스터일 비율 ===")
 print(f"실제: {obs_frac:.3f}")
-print(f"라벨을 섞었을 때(1000회): 평균 {null.mean():.3f}, 최대 {null.max():.3f}")
-print("클러스터별:")
-for c in adata.obs.cluster.cat.categories:
-    i = adata.obs.cluster.cat.categories.get_loc(c)
+print(f"라벨을 섞었을 때({len(null)}회): 평균 {null.mean():.3f}, 최대 {null.max():.3f}")
+for i, c in enumerate(cats):
     m = lab[rows] == i
-    print(f"  [{LABELS[c]}] {float((lab[cols][m] == i).mean()):.2f} (무작위 기대 {float((lab == i).mean()):.2f})")
+    per_cluster[c] = float((lab[cols][m] == i).mean())
+    expected[c] = float((lab == i).mean())
+    print(f"  [{LABELS[c]}] {per_cluster[c]:.2f} (무작위 기대 {expected[c]:.2f})")
 
 # 그림 5-1: H&E / 클러스터 지도 / UMAP (같은 색)
 fig, axes = plt.subplots(1, 3, figsize=(24, 7.5))
@@ -94,5 +76,14 @@ for ax, g, t in zip(axes.ravel(), genes, titles):
 fig.tight_layout()
 fig.savefig(FIG / "05_marker_genes_spatial.png", dpi=130)
 
+save_metrics("step5_spatial", {
+    "labels_applied": labels_applied,
+    "mean_spatial_neighbors": float(A.sum(1).mean()),
+    "same_cluster_neighbor_frac": obs_frac,
+    "null_mean": float(null.mean()),
+    "null_max": float(null.max()),
+    "n_label_perms": int(len(null)),
+    "per_cluster_same_frac": per_cluster,
+    "per_cluster_expected": expected,
+})
 adata.write(DATA / "step5_spatial.h5ad")
-print("\n저장:", DATA / "step5_spatial.h5ad")
