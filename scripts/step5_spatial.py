@@ -1,0 +1,98 @@
+"""5단계: 공간 시각화.
+
+하는 일: 4단계에서 발현만으로 나눈 클러스터를 조직 사진 위 원래 자리에 색으로 칠함.
+필요한 이유: 4단계는 좌표를 전혀 쓰지 않았음. 그런데도 같은 클러스터의 spot이 조직 위에서 모여 있고
+    H&E에서 보이는 구조와 겹친다면, 클러스터가 잡음이 아니라 실제 조직 구역이라는 독립적인 근거가 됨.
+생물학적 의미: 림프절은 B세포 여포(안쪽에 배중심), T세포 구역, 형질세포가 모이는 수질, 림프동으로 구획돼 있음.
+    클러스터에 붙인 이름은 대표 유전자를 보고 붙인 "추정"이며, 병리 판독으로 확인한 것이 아님.
+"""
+import warnings
+from pathlib import Path
+
+warnings.filterwarnings("ignore")
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import scanpy as sc
+import squidpy as sq
+
+plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
+
+ROOT = Path(__file__).resolve().parents[1]
+FIG = ROOT / "figures"
+DATA = ROOT / "data"
+
+# 4단계의 대표 유전자를 보고 붙인 추정 이름 (results/cluster_markers.csv 근거)
+LABELS = {
+    "0": "0 형질세포 많은 구역",
+    "1": "1 T세포 구역",
+    "2": "2 림프동(대식세포/림프관)",
+    "3": "3 인터페론 반응 구역",
+    "4": "4 B세포 여포",
+    "5": "5 B세포 많은 혼합 구역",
+    "6": "6 염증/기질 반응 구역",
+    "7": "7 미토콘드리아 비율 높은 구역",
+    "8": "8 배중심",
+    "9": "9 혈관 주변",
+}
+
+adata = sc.read_h5ad(DATA / "step4_clustered.h5ad")
+adata.obs["region"] = adata.obs.cluster.map(LABELS).astype("category")
+adata.obs["region"] = adata.obs.region.cat.reorder_categories([LABELS[c] for c in adata.obs.cluster.cat.categories])
+adata.uns["region_colors"] = adata.uns["cluster_colors"]
+
+# --- 검증: 클러스터가 공간적으로 모여 있는지 ---
+# 각 spot의 바로 옆 spot(벌집 격자에서 최대 6개) 중 같은 클러스터인 비율을 세고,
+# 클러스터 라벨을 무작위로 섞었을 때의 비율과 비교함.
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=1)
+A = adata.obsp["spatial_connectivities"].tocsr()
+print(f"공간 이웃 수: 평균 {A.sum(1).mean():.2f}개 (벌집 격자라 최대 6)")
+lab = adata.obs.cluster.cat.codes.values
+rows, cols = A.nonzero()
+
+
+def same_frac(labels):
+    return float((labels[rows] == labels[cols]).mean())
+
+
+obs_frac = same_frac(lab)
+rng = np.random.default_rng(0)
+null = np.array([same_frac(rng.permutation(lab)) for _ in range(1000)])
+print("\n=== 검증: 옆 spot이 같은 클러스터일 비율 ===")
+print(f"실제: {obs_frac:.3f}")
+print(f"라벨을 섞었을 때(1000회): 평균 {null.mean():.3f}, 최대 {null.max():.3f}")
+print("클러스터별:")
+for c in adata.obs.cluster.cat.categories:
+    i = adata.obs.cluster.cat.categories.get_loc(c)
+    m = lab[rows] == i
+    print(f"  [{LABELS[c]}] {float((lab[cols][m] == i).mean()):.2f} (무작위 기대 {float((lab == i).mean()):.2f})")
+
+# 그림 5-1: H&E / 클러스터 지도 / UMAP (같은 색)
+fig, axes = plt.subplots(1, 3, figsize=(24, 7.5))
+sc.pl.spatial(adata, color=None, ax=axes[0], show=False, title="H&E 조직 사진", alpha=0)
+sc.pl.spatial(adata, color="region", ax=axes[1], show=False, title="조직 위 클러스터", legend_loc=None, size=1.3)
+sc.pl.umap(adata, color="region", ax=axes[2], show=False, title="UMAP (같은 색)")
+for ax in axes[:2]:
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+fig.tight_layout()
+fig.savefig(FIG / "05_spatial_clusters.png", dpi=150)
+
+# 그림 5-2: 구역별 대표 유전자를 조직 위에
+genes = ["MS4A1", "CR2", "RGS13", "CD3E", "CCL19", "IGHG1", "LYVE1", "ISG15"]
+titles = ["MS4A1 (B세포)", "CR2 (여포/여포수지상세포)", "RGS13 (배중심)", "CD3E (T세포)",
+          "CCL19 (T세포 구역 기질)", "IGHG1 (형질세포 항체)", "LYVE1 (림프동)", "ISG15 (인터페론 반응)"]
+fig, axes = plt.subplots(2, 4, figsize=(24, 12))
+for ax, g, t in zip(axes.ravel(), genes, titles):
+    sc.pl.spatial(adata, color=g, ax=ax, show=False, title=t, cmap="magma", size=1.3)
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+fig.tight_layout()
+fig.savefig(FIG / "05_marker_genes_spatial.png", dpi=130)
+
+adata.write(DATA / "step5_spatial.h5ad")
+print("\n저장:", DATA / "step5_spatial.h5ad")
