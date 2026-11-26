@@ -26,10 +26,11 @@ adata.obs["region"] = adata.obs.cluster.map(LABELS).astype("category")
 adata.obs["region"] = adata.obs.region.cat.reorder_categories([LABELS[c] for c in cats])
 adata.uns["region_colors"] = adata.uns["cluster_colors"]
 
-# --- 점검: 클러스터가 공간적으로 모여 있는지 ---
-# 각 spot의 바로 옆 spot(벌집 격자에서 최대 6개) 중 같은 클러스터인 비율을 세고,
+# --- 점검: 클러스터의 공간적 뭉침 ---
+# 각 spot의 바로 옆 spot(벌집 격자에서 맞닿은 spot) 중 같은 클러스터인 비율을 세고,
 # 클러스터 라벨을 무작위로 섞었을 때의 비율과 비교함.
-sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=CFG["spatial"]["n_rings"])
+N_NEIGHS = CFG["spatial"]["n_neighs"]
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=N_NEIGHS, n_rings=CFG["spatial"]["n_rings"])
 A = adata.obsp["spatial_connectivities"].tocsr()
 lab = adata.obs.cluster.cat.codes.values
 rows, cols = A.nonzero()
@@ -43,7 +44,7 @@ obs_frac = same_frac(lab)
 rng = np.random.default_rng(SEED)
 null = np.array([same_frac(rng.permutation(lab)) for _ in range(CFG["spatial"]["n_label_perms"])])
 per_cluster, expected = {}, {}
-print(f"공간 이웃 수: 평균 {A.sum(1).mean():.2f}개 (벌집 격자라 최대 6)")
+print(f"공간 이웃 수: 평균 {A.sum(1).mean():.2f}개 (벌집 격자라 최대 {N_NEIGHS})")
 print("\n=== 점검: 옆 spot이 같은 클러스터일 비율 ===")
 print(f"실제: {obs_frac:.3f}")
 print(f"라벨을 섞었을 때({len(null)}회): 평균 {null.mean():.3f}, 최대 {null.max():.3f}")

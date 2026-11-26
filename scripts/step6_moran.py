@@ -17,11 +17,13 @@ import squidpy as sq
 
 set_seed()
 M = CFG["moran"]
+ALPHA = CFG["stats"]["alpha"]
+N_NEIGHS = CFG["spatial"]["n_neighs"]
 adata = sc.read_h5ad(DATA / "step5_spatial.h5ad")
 
 # 공간 이웃 그래프: 벌집 격자에서 바로 맞닿은 spot(최대 6개)을 이웃으로 봄.
 # (4단계의 이웃 그래프는 "발현이 비슷한 spot", 여기는 "위치가 가까운 spot". 서로 다른 그래프임)
-sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=CFG["spatial"]["n_rings"])
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=N_NEIGHS, n_rings=CFG["spatial"]["n_rings"])
 
 # 전체 유전자에 대해 Moran's I 계산. p값은 정규분포 근사(해석적 계산)로 구함.
 # n_jobs=1: Windows에서 다중 프로세스로 돌리면 멈추는 것을 확인함.
@@ -31,10 +33,10 @@ res["highly_variable"] = adata.var.loc[res.index, "highly_variable"].values
 res["mean_expr"] = np.asarray(adata[:, res.index].X.mean(axis=0)).ravel()
 res.round(6).to_csv(OUT / "moran_all_genes.csv")
 
-n_sig = int(((res.pval_norm_fdr_bh < 0.05) & (res.I > 0)).sum())
+n_sig = int(((res.pval_norm_fdr_bh < ALPHA) & (res.I > 0)).sum())
 print("=== Moran's I 분포 (전체 유전자) ===")
 print(res.I.describe().round(3).to_string())
-print(f"\n정규 근사 p값 FDR < 0.05 이면서 I > 0: {n_sig} / {len(res)}")
+print(f"\n정규 근사 p값 FDR < {ALPHA} 이면서 I > 0: {n_sig} / {len(res)}")
 print("\n=== 상위 20개 ===")
 print(res.head(20)[["I", "pval_norm_fdr_bh", "highly_variable", "mean_expr"]].round(3).to_string())
 
@@ -45,12 +47,12 @@ near0 = list(res.I.abs().sort_values().index[:n_pg])
 topn = list(res.index[:n_pg])
 sq.gr.spatial_autocorr(tmp, mode="moran", genes=topn + near0, n_perms=M["n_perms"], n_jobs=1, seed=SEED, show_progress_bar=False)
 perm_res = tmp.uns["moranI"]
-top_sig = float((perm_res.loc[topn, "pval_sim"] < 0.05).mean())
-null_sig = float((perm_res.loc[near0, "pval_sim"] < 0.05).mean())
+top_sig = float((perm_res.loc[topn, "pval_sim"] < ALPHA).mean())
+null_sig = float((perm_res.loc[near0, "pval_sim"] < ALPHA).mean())
 del tmp
 print(f"\n=== 점검 0: 순열 검정 ({M['n_perms']}회) ===")
-print(f"상위 {n_pg}개 중 순열 p < 0.05 비율: {top_sig:.3f}")
-print(f"I가 0에 가장 가까운 {n_pg}개 중 순열 p < 0.05 비율: {null_sig:.3f}")
+print(f"상위 {n_pg}개 중 순열 p < {ALPHA} 비율: {top_sig:.3f}")
+print(f"I가 0에 가장 가까운 {n_pg}개 중 순열 p < {ALPHA} 비율: {null_sig:.3f}")
 
 # --- 점검 1: Moran's I를 공식대로 직접 계산해 squidpy 값과 비교 ---
 # I = (N / W) * sum_ij w_ij (x_i - m)(x_j - m) / sum_i (x_i - m)^2
@@ -85,7 +87,7 @@ print(f"실제: 평균 {real.mean():.3f} (최소 {real.min():.3f})")
 print(f"섞은 뒤: 평균 {shuf.mean():.4f}, 최대 절댓값 {np.abs(shuf).max():.4f}")
 
 # --- 점검 3: HVG와 SVG는 같은 것이 아님 ---
-n = 500
+n = M["n_overlap_top"]
 top_svg = set(res.index[:n])
 hvg_rank = adata.var.sort_values("dispersions_norm", ascending=False)
 overlap = len(top_svg & set(hvg_rank.index[:n]))
@@ -95,13 +97,14 @@ print(f"SVG 상위 {n}개 중 HVG에 들지 못한 유전자: {len(sv_not_hvg)}�
 
 # --- 점검 4: 발현량에 따른 편향 ---
 rho = float(res[["I", "mean_expr"]].corr(method="spearman").iloc[0, 1])
-top100 = res.index[:100]
-n_mt = sum(g.startswith("MT-") for g in top100)
-n_ribo = sum(g.startswith(("RPS", "RPL")) for g in top100)
-n_ig = sum(g.startswith(("IGH", "IGK", "IGL")) for g in top100)
+n_bias = M["n_bias_top"]
+topb = res.index[:n_bias]
+n_mt = sum(g.startswith("MT-") for g in topb)
+n_ribo = sum(g.startswith(("RPS", "RPL")) for g in topb)
+n_ig = sum(g.startswith(("IGH", "IGK", "IGL")) for g in topb)
 print("\n=== 점검 4: 발현량 편향 ===")
 print(f"Moran's I와 평균 발현량의 순위 상관(Spearman): {rho:.3f}")
-print(f"상위 100개 중 미토콘드리아 {n_mt}개, 리보솜 {n_ribo}개, 면역글로불린 {n_ig}개")
+print(f"상위 {n_bias}개 중 미토콘드리아 {n_mt}개, 리보솜 {n_ribo}개, 면역글로불린 {n_ig}개")
 
 # 그림 6-1: 상위 SVG 6개(면역글로불린/미토콘드리아는 대표 1개씩, 리보솜 제외) + 대조 2개
 picked, seen_ig, seen_mt = [], False, False
@@ -117,9 +120,9 @@ for g in res.index:
     if g.startswith(("RPS", "RPL")):
         continue
     picked.append(g)
-    if len(picked) == 6:
+    if len(picked) == M["n_figure_genes"]:
         break
-low = res[res.mean_expr > 1.0].sort_values("I").index[:2].tolist()  # 발현은 충분한데 공간 패턴이 없는 유전자
+low = res[res.mean_expr > M["control_min_mean_expr"]].sort_values("I").index[:2].tolist()  # 발현은 충분한데 공간 패턴이 없는 유전자
 show = picked + low
 fig, axes = plt.subplots(2, 4, figsize=(24, 12))
 for ax, g in zip(axes.ravel(), show):
@@ -158,16 +161,18 @@ save_metrics("step6_moran", {
     "perm_null_sig_frac": null_sig,
     "manual_check": manual,
     "manual_max_abs_diff": manual_max_diff,
-    "edge_spots": int((deg < 6).sum()),
+    "edge_spots": int((deg < N_NEIGHS).sum()),
     "shuffle_real_mean": float(real.mean()),
     "shuffle_mean": float(shuf.mean()),
     "shuffle_max_abs": float(np.abs(shuf).max()),
-    "svg_hvg_overlap_top500": overlap,
-    "svg_top500_not_hvg": len(sv_not_hvg),
+    "n_overlap_top": n,
+    "svg_hvg_overlap_top": overlap,
+    "svg_top_not_hvg": len(sv_not_hvg),
     "I_mean_expr_spearman": rho,
-    "top100_n_mt": n_mt,
-    "top100_n_ribo": n_ribo,
-    "top100_n_ig": n_ig,
+    "n_bias_top": n_bias,
+    "bias_top_n_mt": n_mt,
+    "bias_top_n_ribo": n_ribo,
+    "bias_top_n_ig": n_ig,
     "figure_genes": show,
     "moran_I_sha256": fingerprint,
 })

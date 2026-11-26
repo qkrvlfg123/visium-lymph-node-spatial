@@ -12,12 +12,12 @@
 | [results/validation_report.md](results/validation_report.md) | 검증 기준별 판정 결과 |
 | [SUMMARY.md](SUMMARY.md) | 결과 한 장 요약 |
 | [STORY.md](STORY.md) | 기초 생물학부터 분석 단계까지 풀어 쓴 설명 |
-| [docs/qa_notes.md](docs/qa_notes.md) | 주제별 문답 노트 |
+| [docs/qa_notes.md](docs/qa_notes.md) | 주제별 정리 노트 |
 
 ## 구조
 
 ```
-config.toml            기준값 전부 (QC 기준, 클러스터 설정, 검증 문턱, 원본 파일 체크섬)
+config.toml            결과에 영향을 주는 기준값 전부 (QC 기준, 클러스터 설정, 검증 문턱, 원본 파일 체크섬)
 run_all.py             전체 실행과 재현성 비교
 scripts/
   common.py            설정 로드, 경로, 시드, 지표 저장
@@ -28,7 +28,7 @@ scripts/
   step4_cluster.py     HVG, PCA, Leiden 클러스터링, UMAP, 안정성 점검
   step5_spatial.py     공간 시각화, 공간적 일관성 점검
   step6_moran.py       Moran's I, 직접 계산 대조, 음성 대조, 순열 검정
-  validate.py          검증 기준 판정
+  validate.py          검증 기준 판정, 문서 수치와 지표 파일 대조
 results/
   metrics/*.json       단계별 수치 (문서와 검증의 근거)
   *.csv                클러스터 라벨, 대표 유전자, Moran's I 전체 결과
@@ -48,6 +48,8 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 - 데이터는 첫 실행 때 자동으로 내려받음(약 39MB). 중간 산출물까지 약 2GB가 `data/`에 생김.
 - `data/`를 다른 위치에 두려면 환경 변수 `VISIUM_DATA_DIR`에 경로를 지정함.
 - 필수 검증 기준이 하나라도 미달이면 `run_all.py`가 종료 코드 1로 끝남.
+- 재현성 기준(V15)은 `--repro`로 실행해야 판정됨. 코드나 설정을 바꾼 뒤에는 이전 비교 결과를 쓰지 않고 "미실행"으로 표시함.
+- 2회 실행 비교는 이 컴퓨터에서 약 25분 걸림.
 
 ## 실행 환경
 

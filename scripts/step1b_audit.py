@@ -4,7 +4,7 @@
         (1) 결측값: NaN, 무한대, 음수, 빈 spot, 빈 유전자, 좌표 누락
         (2) 이상값: QC 지표별로 중앙값에서 MAD의 k배 넘게 벗어난 spot 수. 고정 기준(config)과 비교
         (3) 편향: 조직 가장자리와 내부의 측정량 차이, 총 count의 공간적 쏠림
-필요한 이유: 뒤 단계의 결과가 생물학이 아니라 데이터의 결함에서 나온 것인지 구분하려면,
+필요한 이유: 뒤 단계의 결과에서 생물학과 데이터의 결함을 구분하려면,
             결함의 위치와 크기를 먼저 알아야 함.
 """
 from common import CFG, DATA, OUT, mad_bounds, save_metrics, set_seed
@@ -12,6 +12,7 @@ from common import CFG, DATA, OUT, mad_bounds, save_metrics, set_seed
 import numpy as np
 import scanpy as sc
 import squidpy as sq
+from scipy.sparse.csgraph import connected_components
 
 set_seed()
 Q = CFG["qc"]
@@ -69,10 +70,14 @@ outliers = {
 }
 
 # ---------- (3) 편향 ----------
-sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=6, n_rings=CFG["spatial"]["n_rings"])
+N_NEIGHS = CFG["spatial"]["n_neighs"]
+sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=N_NEIGHS, n_rings=CFG["spatial"]["n_rings"])
 A = adata.obsp["spatial_connectivities"].tocsr().astype(float)
 deg = np.asarray(A.sum(axis=1)).ravel()
-edge = deg < 6
+edge = deg < N_NEIGHS
+# 고정 기준 탈락 spot끼리 맞닿아 이룬 덩어리 (탈락이 한 자리에 몰린 정도)
+n_comp, comp = connected_components(A[fixed_fail][:, fixed_fail], directed=False)
+comp_sizes = np.sort(np.bincount(comp))[::-1]
 W = A.multiply(1 / np.maximum(deg, 1)[:, None]).tocsr()
 
 
@@ -89,6 +94,9 @@ bias = {
     "edge_interior_counts_ratio": float(np.median(obs.total_counts[edge]) / np.median(obs.total_counts[~edge])),
     "fixed_fail_frac_edge": float(fixed_fail[edge].mean()),
     "fixed_fail_frac_interior": float(fixed_fail[~edge].mean()),
+    "fixed_fail_n_components": int(n_comp),
+    "fixed_fail_largest_component": int(comp_sizes[0]),
+    "fixed_fail_n_isolated": int((comp_sizes == 1).sum()),
     "moran_total_counts": moran(log_counts),
     "moran_pct_mt": moran(obs.pct_counts_mt.values.astype(float)),
     "spearman_counts_genes": float(obs[["total_counts", "n_genes_by_counts"]].corr(method="spearman").iloc[0, 1]),
@@ -122,7 +130,7 @@ lines = [
     f"| count가 0인 spot | {m['spots_zero_counts']} | {'문제 없음' if m['spots_zero_counts'] == 0 else '2단계 QC에서 제거됨'} |",
     f"| 어느 spot에서도 검출되지 않은 유전자 | {m['genes_zero_counts']} | 2단계 유전자 필터에서 제거됨 |",
     "",
-    "발현 행렬에서 0은 결측이 아니라 \"그 spot에서 그 유전자의 mRNA가 잡히지 않았다\"는 측정값임. 다만 실제로 없어서 0인 경우와 있는데 못 잡아서 0인 경우를 구분할 수 없음.",
+    "발현 행렬에서 0은 결측이 아니라 그 spot에서 그 유전자의 mRNA가 잡히지 않았음을 뜻하는 측정값임. 다만 실제로 없어서 0인 경우와 있는데 못 잡아서 0인 경우를 구분할 수 없음.",
     "",
     "## 이상값",
     "",
@@ -146,15 +154,16 @@ lines = [
     "",
     "| 점검 | 값 | 해석 |",
     "|---|---|---|",
-    f"| 가장자리 spot(이웃 6개 미만) 수 | {b['n_edge_spots']} | 이웃이 하나도 없는 spot {b['n_isolated_spots']}개 포함 |",
+    f"| 가장자리 spot(이웃 {N_NEIGHS}개 미만) 수 | {b['n_edge_spots']} | QC 전 spot 기준. 이웃이 하나도 없는 spot {b['n_isolated_spots']}개 포함 |",
     f"| 총 count 중앙값: 가장자리 / 내부 | {b['median_counts_edge']:.0f} / {b['median_counts_interior']:.0f} (비 {b['edge_interior_counts_ratio']:.2f}) | 1에서 멀수록 가장자리 측정량이 다름 |",
-    f"| 고정 기준 탈락 비율: 가장자리 / 내부 | {b['fixed_fail_frac_edge']:.1%} / {b['fixed_fail_frac_interior']:.1%} | 탈락이 가장자리에 몰려 있는지 확인 |",
+    f"| 고정 기준 탈락 비율: 가장자리 / 내부 | {b['fixed_fail_frac_edge']:.1%} / {b['fixed_fail_frac_interior']:.1%} | 가장자리 쏠림 점검. 두 값이 비슷하면 쏠림이 약함 |",
+    f"| 고정 기준 탈락 spot의 덩어리 | 덩어리 {b['fixed_fail_n_components']}개, 가장 큰 덩어리 {b['fixed_fail_largest_component']}개, 홀로 떨어진 spot {b['fixed_fail_n_isolated']}개 | 맞닿은 탈락 spot끼리 묶은 것. 큰 덩어리는 한 자리의 측정 문제를 시사함 |",
     f"| 총 count(log)의 Moran's I | {b['moran_total_counts']:.3f} | 0보다 크면 측정량이 공간적으로 쏠려 있음 |",
     f"| 미토콘드리아 비율의 Moran's I | {b['moran_pct_mt']:.3f} | 0보다 크면 특정 구역에 몰려 있음 |",
     f"| 총 count와 유전자 수의 순위 상관 | {b['spearman_counts_genes']:.3f} | 두 QC 지표가 사실상 같은 정보를 담음 |",
     f"| 기증자 수 / 절편 수 | {b['n_donors']} / {b['n_sections']} | 반복이 없어 결과를 일반화할 수 없음 |",
     "",
-    "총 count가 공간적으로 쏠려 있으면 정규화 전 값으로 한 분석은 \"측정량이 많은 자리\"를 구역으로 착각할 수 있음. 그래서 3단계에서 정규화하고, 4단계 뒤에 클러스터와 총 count의 관련성을 다시 점검함(검증 V14).",
+    "총 count가 공간적으로 쏠려 있으면 정규화 전 값으로 한 분석은 측정량이 많은 자리를 구역으로 착각할 수 있음. 그래서 3단계에서 정규화하고, 4단계 뒤에 클러스터와 총 count의 관련성을 다시 점검함(검증 V14).",
     "",
 ]
 (OUT / "audit_report.md").write_text("\n".join(lines), encoding="utf-8")

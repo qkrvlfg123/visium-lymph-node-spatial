@@ -1,4 +1,5 @@
-# 분석 전체의 기준값을 한 곳에 모은 파일. 스크립트 안에는 숫자를 직접 쓰지 않음.
+# 분석 전체의 기준값을 한 곳에 모은 파일. 결과에 영향을 주는 값은 스크립트에 직접 쓰지 않고 여기에 둠.
+# (그림 크기, 색, 글꼴처럼 결과 수치와 무관한 값은 스크립트에 둠)
 # 각 값의 근거는 docs/decision_log.md, 검증 기준의 정의는 docs/analysis_plan.md 참고.
 
 [data]
@@ -16,6 +17,9 @@ expected_genes = 36601
 [seed]
 value = 0
 
+[stats]
+alpha = 0.05             # 유의수준 (대표 유전자 선정, Moran's I의 FDR과 순열 검정)
+
 [qc]
 min_counts = 5000        # spot당 총 count 하한
 min_genes = 1000         # spot당 검출 유전자 수 하한
@@ -28,6 +32,9 @@ n_hvg = 2000
 n_pcs = 30
 n_neighbors = 15
 resolution = 0.8
+n_pcs_computed = 50      # PCA에서 계산하는 주성분 수 (이 중 n_pcs개를 씀)
+scale_max_value = 10     # PCA 전 표준화에서 자르는 상한
+n_top_markers = 15       # 클러스터별 대표 유전자 수
 
 [sensitivity]
 resolutions = [0.3, 0.5, 0.8, 1.0, 1.5]
@@ -35,6 +42,8 @@ seeds = [1, 2, 3, 4, 5]
 n_pcs = [15, 20, 40, 50]
 
 [spatial]
+spot_diameter_um = 55    # Visium 규격의 spot 지름(µm)
+n_neighs = 6             # 벌집 격자에서 한 spot과 맞닿는 spot의 최대 수
 n_rings = 1              # 벌집 격자에서 바로 맞닿은 spot만 이웃으로 봄
 n_label_perms = 1000     # 클러스터 라벨 섞기 횟수
 
@@ -43,6 +52,10 @@ n_perms = 100            # 순열 검정 횟수
 n_perm_genes = 300       # 순열 검정을 적용할 상위/하위 유전자 수
 n_shuffle_genes = 200    # 위치 셔플 대조에 쓸 상위 유전자 수
 manual_check_genes = ["IGKC", "CCL21", "CR2", "ACTB"]
+n_overlap_top = 500      # HVG와 SVG의 겹침을 셀 때 쓰는 상위 유전자 수
+n_bias_top = 100         # 발현량 편향 점검에서 유전자 종류를 세는 상위 유전자 수
+n_figure_genes = 6       # 그림에 넣는 상위 유전자 수
+control_min_mean_expr = 1.0  # 대조 유전자(패턴 없음)의 평균 발현량 하한
 
 # 알려진 림프절 표지 유전자 묶음 (검증 V07과 그림에 사용)
 [markers]
@@ -68,6 +81,7 @@ max_I_mean_expr_spearman = 0.30     # V13
 max_depth_eta2_by_cluster = 0.30    # V14
 edge_depth_ratio_range = [0.8, 1.25]  # V16
 repro_moran_abs_tol = 1e-6          # V15
+core_marker_sets = ["B세포", "배중심", "T세포", "형질세포"]  # V07
 
 # 클러스터 번호에 붙인 추정 이름. results/cluster_markers.csv의 대표 유전자를 보고 붙인 것이며
 # 병리 판독으로 확인한 것이 아님. 클러스터 수가 달라지면 이름을 쓰지 않고 번호만 씀.
@@ -84,7 +98,7 @@ repro_moran_abs_tol = 1e-6          # V15
 "9" = "9 혈관 주변"
 
 # 이름을 붙일 때 근거로 삼은 유전자. 실행할 때마다 각 클러스터의 대표 유전자에 이 유전자가
-# 하나 이상 들어 있는지 확인함(검증 V07b). 번호가 바뀌면 이 검증이 실패함.
+# 하나 이상 들어 있어야 함(검증 V07b). 번호가 바뀌면 이 검증이 실패함.
 [cluster_label_evidence]
 "0" = ["IGHG1", "IGKC", "XBP1", "MZB1", "JCHAIN"]
 "1" = ["CD3E", "CD3D", "IL7R", "CCR7", "CCL19", "CCL21"]

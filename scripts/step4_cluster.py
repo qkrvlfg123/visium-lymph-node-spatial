@@ -20,6 +20,8 @@ from sklearn.metrics import adjusted_rand_score
 set_seed()
 C, S = CFG["cluster"], CFG["sensitivity"]
 N_HVG, N_PCS, N_NEIGHBORS, RESOLUTION = C["n_hvg"], C["n_pcs"], C["n_neighbors"], C["resolution"]
+N_COMPS, SCALE_MAX, N_TOP = C["n_pcs_computed"], C["scale_max_value"], C["n_top_markers"]
+ALPHA = CFG["stats"]["alpha"]
 
 
 def leiden(ad, resolution, seed, key):
@@ -35,8 +37,8 @@ print(f"HVG: {int(adata.var.highly_variable.sum())} / {adata.n_vars}")
 
 # --- PCA (HVG만 사용, 유전자별로 평균 0, 분산 1로 맞춘 뒤) ---
 hvg = adata[:, adata.var.highly_variable].copy()
-sc.pp.scale(hvg, max_value=10)
-sc.tl.pca(hvg, n_comps=50, random_state=SEED)
+sc.pp.scale(hvg, max_value=SCALE_MAX)
+sc.tl.pca(hvg, n_comps=N_COMPS, random_state=SEED)
 adata.obsm["X_pca"] = hvg.obsm["X_pca"]
 vr = hvg.uns["pca"]["variance_ratio"]
 print(f"PC 1~{N_PCS}이 설명하는 분산(HVG 기준): {vr[:N_PCS].sum():.1%}")
@@ -97,12 +99,12 @@ sc.tl.rank_genes_groups(adata, "cluster", method="wilcoxon", pts=True)
 rows = []
 for c in adata.obs.cluster.cat.categories:
     df = sc.get.rank_genes_groups_df(adata, group=c)
-    df = df[(df.pvals_adj < 0.05) & (df.logfoldchanges > 0)].head(15)
+    df = df[(df.pvals_adj < ALPHA) & (df.logfoldchanges > 0)].head(N_TOP)
     df.insert(0, "cluster", c)
     rows.append(df)
 markers = pd.concat(rows)
 markers.to_csv(OUT / "cluster_markers.csv", index=False)
-top_markers = {c: list(df.names) for c, df in markers.groupby("cluster", observed=True)}  # 클러스터별 상위 15개
+top_markers = {c: list(df.names) for c, df in markers.groupby("cluster", observed=True)}  # 클러스터별 상위 N_TOP개
 print("\n=== 클러스터별 상위 유전자 10개 ===")
 for c, names in top_markers.items():
     print(f"[{c}] n={sizes[c]:4d}  " + ", ".join(names[:10]))
@@ -121,7 +123,7 @@ for k, c in set_top.items():
 
 # 그림 4-1: PCA 분산(elbow) + UMAP
 fig, axes = plt.subplots(1, 3, figsize=(19, 5.5))
-axes[0].plot(range(1, 51), vr * 100, "o-", ms=3)
+axes[0].plot(range(1, N_COMPS + 1), vr * 100, "o-", ms=3)
 axes[0].axvline(N_PCS, color="red", ls="--")
 axes[0].set(title=f"PC별 설명 분산 (빨간 선: 사용한 {N_PCS}개)", xlabel="주성분 번호", ylabel="설명 분산(%)")
 sc.pl.umap(adata, color="cluster", ax=axes[1], show=False, title="UMAP: Leiden 클러스터", legend_loc="on data")
@@ -136,10 +138,10 @@ plt.savefig(FIG / "04_marker_dotplot.png", dpi=150, bbox_inches="tight")
 labels = adata.obs.cluster.astype(str)
 labels.to_csv(OUT / "cluster_labels.csv", header=["cluster"], index_label="barcode")
 save_metrics("step4_cluster", {
-    "params": {"n_hvg": N_HVG, "n_pcs": N_PCS, "n_neighbors": N_NEIGHBORS, "resolution": RESOLUTION, "seed": SEED},
+    "params": {"n_hvg": N_HVG, "n_pcs": N_PCS, "n_neighbors": N_NEIGHBORS, "resolution": RESOLUTION, "seed": SEED, "n_top_markers": N_TOP},
     "n_hvg": int(adata.var.highly_variable.sum()),
     "top_hvg": list(hv.index[:15]),
-    "pca_var_ratio_first10": vr[:10],
+    "pca_var_ratio": vr,
     "pca_var_cum_used": float(vr[:N_PCS].sum()),
     "n_clusters": int(len(sizes)),
     "cluster_sizes": {str(k): int(v) for k, v in sizes.items()},

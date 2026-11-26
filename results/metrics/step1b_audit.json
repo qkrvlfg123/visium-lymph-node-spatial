@@ -1,8 +1,11 @@
 {
   "bias": {
-    "edge_interior_counts_ratio": 1.119984,
-    "fixed_fail_frac_edge": 0.017699,
-    "fixed_fail_frac_interior": 0.010281,
+    "edge_interior_counts_ratio": 1.11998,
+    "fixed_fail_frac_edge": 0.0176991,
+    "fixed_fail_frac_interior": 0.0102814,
+    "fixed_fail_largest_component": 25,
+    "fixed_fail_n_components": 12,
+    "fixed_fail_n_isolated": 9,
     "median_counts_edge": 22482.0,
     "median_counts_interior": 20073.5,
     "moran_pct_mt": 0.773946,
@@ -29,10 +32,10 @@
     "x_non_integer": 0
   },
   "outliers": {
-    "counts_high_cut": 55946.988859,
-    "counts_low_cut": 7321.522532,
-    "genes_high_cut": 9982.655235,
-    "genes_low_cut": 3605.05298,
+    "counts_high_cut": 55947.0,
+    "counts_low_cut": 7321.52,
+    "genes_high_cut": 9982.66,
+    "genes_low_cut": 3605.05,
     "mad_k": 3.0,
     "n_both": 44,
     "n_counts_high": 0,
@@ -44,7 +47,7 @@
     "n_mad_low_fail": 146,
     "n_mad_only": 102,
     "n_pct_mt_high": 546,
-    "pct_mt_high_cut": 1.597954,
-    "pct_mt_max": 5.410122
+    "pct_mt_high_cut": 1.59795,
+    "pct_mt_max": 5.41012
   }
 }

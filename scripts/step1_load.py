@@ -1,11 +1,11 @@
 """1단계: 데이터 로드, 출처와 무결성 확인.
 
 하는 일: 10x Genomics 공개 데이터 V1_Human_Lymph_Node(사람 림프절)를 내려받아 AnnData로 읽고,
-        내려받은 파일이 config.toml에 고정한 체크섬·크기와 같은지 확인함.
+        내려받은 파일을 config.toml에 고정한 체크섬·크기와 대조함.
 필요한 이유: 이후 모든 분석은 "유전자 x spot 발현 행렬 + spot 좌표 + 조직 이미지"가 묶인 이 객체 위에서 진행됨.
             입력 파일이 달라지면 결과도 달라지므로, 같은 파일로 시작했다는 것을 먼저 고정함.
 생물학적 의미: 림프절은 B세포 여포, T세포 구역, 배중심이 구역별로 나뉜 조직이라
-              "어디에 무엇이 있는지"를 보는 공간전사체 분석에 적합함.
+              세포와 유전자의 위치를 보는 공간전사체 분석에 적합함.
 """
 from common import CFG, DATA, FIG, plt, save_metrics, set_seed, sha256_file
 
@@ -35,7 +35,7 @@ chemistry = chemistry.decode() if isinstance(chemistry, bytes) else str(chemistr
 X = adata.X
 lib = list(adata.uns["spatial"].keys())[0]
 sf = adata.uns["spatial"][lib]["scalefactors"]
-um_per_px = 55 / sf["spot_diameter_fullres"]  # Visium 규격: spot 지름 55 um
+um_per_px = CFG["spatial"]["spot_diameter_um"] / sf["spot_diameter_fullres"]  # Visium 규격의 spot 지름으로 환산
 
 print("=== 출처와 무결성 ===")
 print(f"내려받은 곳: {D['download_base']}")

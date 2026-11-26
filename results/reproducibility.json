@@ -1,5 +1,8 @@
 {
   "n_runs": 2,
+  "code_fingerprint": "41969cf4660de9d1593a465d5dcd4b9c27419de859657bcaefeeb76dc36f6986",
+  "cluster_labels_sha256": "0e13cb75b35fc89e83ac9417c3211f860b84578ab15489a327aceac92d1d73a1",
+  "moran_I_sha256": "454298e72e7a19e6636535c23e2b8b9ecf85d9b5bd1247840838f8e8caf9d010",
   "cluster_labels_identical": true,
   "moran_gene_order_identical": true,
   "moran_max_abs_diff": 0.0,

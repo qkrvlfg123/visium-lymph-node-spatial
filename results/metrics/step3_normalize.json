@@ -1,9 +1,9 @@
 {
-  "norm_total_max": 20330.003906,
-  "norm_total_min": 20329.996094,
-  "norm_total_rel_spread": 0.0,
+  "norm_total_max": 20330.0,
+  "norm_total_min": 20330.0,
+  "norm_total_rel_spread": 3.84284e-07,
   "raw_total_max": 54921.0,
-  "raw_total_max_over_min": 10.841098,
+  "raw_total_max_over_min": 10.8411,
   "raw_total_min": 5066.0,
   "target_sum": 20330.0,
   "top10_var_genes": [
@@ -18,8 +18,8 @@
     "IGHA1",
     "TMSB4X"
   ],
-  "top10_var_share_after": 0.001282,
+  "top10_var_share_after": 0.00128202,
   "top10_var_share_before": 0.900666,
-  "x_max_after": 8.318005,
+  "x_max_after": 8.318,
   "x_max_before": 8745.0
 }

@@ -5,7 +5,7 @@
       "id": "V01",
       "kind": "필수",
       "name": "원본 파일 무결성",
-      "observed": "행렬 True, 공간 True",
+      "observed": "행렬 일치, 공간 일치",
       "passed": true
     },
     {
@@ -37,7 +37,7 @@
       "id": "V05",
       "kind": "필수",
       "name": "정규화 결과",
-      "observed": "0.00e+00",
+      "observed": "3.8e-07",
       "passed": true
     },
     {
@@ -85,7 +85,7 @@
       "id": "V10",
       "kind": "필수",
       "name": "Moran's I 계산 정확성",
-      "observed": "최대 차이 0.00e+00",
+      "observed": "최대 차이 5.3e-10",
       "passed": true
     },
     {
@@ -97,7 +97,7 @@
       "passed": true
     },
     {
-      "criterion": "상위 유전자의 유의 비율 95% 이상, I가 0에 가까운 유전자의 유의 비율 10% 이하",
+      "criterion": "상위 유전자 중 p < 0.05인 비율 95% 이상, I가 0에 가까운 유전자 중에서는 10% 이하",
       "id": "V12",
       "kind": "필수",
       "name": "순열 검정",
@@ -125,7 +125,7 @@
       "id": "V15",
       "kind": "필수",
       "name": "재현성",
-      "observed": "라벨 동일 True, I 최대 차이 0.0e+00, 달라진 지표 0개",
+      "observed": "라벨 동일, I 최대 차이 0.0e+00, 달라진 지표 0개",
       "passed": true
     },
     {
@@ -134,6 +134,14 @@
       "kind": "참고",
       "name": "가장자리 측정량 편향",
       "observed": "1.120",
+      "passed": true
+    },
+    {
+      "criterion": "핵심 수치 20개가 문서에 지표 파일과 같은 값으로 적혀 있음",
+      "id": "V17",
+      "kind": "필수",
+      "name": "문서 수치와 지표 파일의 일치",
+      "observed": "모두 일치",
       "passed": true
     }
   ],

@@ -1,7 +1,7 @@
 """모든 단계가 공유하는 설정 로드, 경로, 시드, 지표 저장 함수.
 
 하는 일: config.toml을 읽어 기준값을 제공하고, 단계별 수치를 results/metrics/*.json에 저장함.
-필요한 이유: 기준값이 스크립트마다 흩어져 있으면 무엇을 근거로 결과가 나왔는지 추적할 수 없음.
+필요한 이유: 기준값이 스크립트마다 흩어져 있으면 결과의 근거를 추적할 수 없음.
 """
 import hashlib
 import json
@@ -55,6 +55,16 @@ def sha256_text(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def code_fingerprint():
+    """설정 파일과 분석 스크립트 전체의 지문. 재현성 비교 결과가 지금의 코드로 얻은 것임을 확인하는 데 씀."""
+    files = [ROOT / "config.toml", ROOT / "run_all.py", *sorted((ROOT / "scripts").glob("*.py"))]
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.name.encode("utf-8"))
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))  # 줄바꿈 방식 차이는 무시함
+    return h.hexdigest()
+
+
 def _clean(v):
     if isinstance(v, dict):
         return {str(k): _clean(x) for k, x in v.items()}
@@ -67,7 +77,7 @@ def _clean(v):
     if isinstance(v, (np.integer,)):
         return int(v)
     if isinstance(v, (np.floating, float)):
-        return round(float(v), 6)
+        return float(f"{float(v):.6g}")  # 유효숫자 6자리
     return v
 
 
