@@ -1,11 +1,11 @@
 """1b단계: 분석 전 데이터 점검 (결측값, 이상값, 편향).
 
-하는 일: 분석을 시작하기 전에 원본 데이터 자체의 상태를 점검하고 results/audit_report.md로 기록함.
+하는 일: 분석을 시작하기 전에 원본 데이터 자체의 상태를 점검하고 results/audit_report.md로 기록한다.
         (1) 결측값: NaN, 무한대, 음수, 빈 spot, 빈 유전자, 좌표 누락
         (2) 이상값: QC 지표별로 중앙값에서 MAD의 k배 넘게 벗어난 spot 수. 고정 기준(config)과 비교
         (3) 편향: 조직 가장자리와 내부의 측정량 차이, 총 count의 공간적 쏠림
 필요한 이유: 뒤 단계의 결과에서 생물학과 데이터의 결함을 구분하려면,
-            결함의 위치와 크기를 먼저 알아야 함.
+            결함의 위치와 크기를 먼저 알아야 한다.
 """
 from common import CFG, DATA, OUT, mad_bounds, save_metrics, set_seed
 
@@ -111,7 +111,7 @@ m, o, b = missing, outliers, bias
 lines = [
     "# 분석 전 데이터 점검 보고서",
     "",
-    "`scripts/step1b_audit.py`가 자동으로 만든 파일임. 수치의 원본은 `results/metrics/step1b_audit.json`.",
+    "`scripts/step1b_audit.py`가 자동으로 만든 파일. 수치의 원본은 `results/metrics/step1b_audit.json`.",
     "",
     "## 결측값",
     "",
@@ -120,21 +120,21 @@ lines = [
     f"| 발현 행렬의 NaN | {m['x_nan']} | {'문제 없음' if m['x_nan'] == 0 else '확인 필요'} |",
     f"| 발현 행렬의 무한대 | {m['x_inf']} | {'문제 없음' if m['x_inf'] == 0 else '확인 필요'} |",
     f"| 발현 행렬의 음수 | {m['x_negative']} | {'문제 없음' if m['x_negative'] == 0 else '확인 필요'} |",
-    f"| 정수가 아닌 count | {m['x_non_integer']} | {'원시 count임' if m['x_non_integer'] == 0 else '확인 필요'} |",
+    f"| 정수가 아닌 count | {m['x_non_integer']} | {'원시 count' if m['x_non_integer'] == 0 else '확인 필요'} |",
     f"| spot 정보(obs)의 결측 | {m['obs_nan']} | {'문제 없음' if m['obs_nan'] == 0 else '확인 필요'} |",
     f"| 좌표 결측 | {m['coords_nan']} | {'문제 없음' if m['coords_nan'] == 0 else '확인 필요'} |",
     f"| 이미지 범위를 벗어난 좌표 | {m['coords_outside_image']} | {'문제 없음' if m['coords_outside_image'] == 0 else '확인 필요'} |",
     f"| 중복 바코드 | {m['duplicated_barcodes']} | {'문제 없음' if m['duplicated_barcodes'] == 0 else '확인 필요'} |",
     f"| 좌표가 겹치는 spot | {m['duplicated_coords']} | {'문제 없음' if m['duplicated_coords'] == 0 else '확인 필요'} |",
-    f"| 조직 밖 spot | {m['spots_not_in_tissue']} | 배포 파일이 조직 위 spot만 담고 있음 |",
+    f"| 조직 밖 spot | {m['spots_not_in_tissue']} | 배포 파일이 조직 위 spot만 담고 있다 |",
     f"| count가 0인 spot | {m['spots_zero_counts']} | {'문제 없음' if m['spots_zero_counts'] == 0 else '2단계 QC에서 제거됨'} |",
     f"| 어느 spot에서도 검출되지 않은 유전자 | {m['genes_zero_counts']} | 2단계 유전자 필터에서 제거됨 |",
     "",
-    "발현 행렬에서 0은 결측이 아니라 그 spot에서 그 유전자의 mRNA가 잡히지 않았음을 뜻하는 측정값임. 다만 실제로 없어서 0인 경우와 있는데 못 잡아서 0인 경우를 구분할 수 없음.",
+    "발현 행렬에서 0은 결측이 아니라 그 spot에서 그 유전자의 mRNA가 잡히지 않았음을 뜻하는 측정값. 다만 실제로 없어서 0인 경우와 있는데 못 잡아서 0인 경우를 구분할 수 없다.",
     "",
     "## 이상값",
     "",
-    f"기준: 중앙값에서 MAD의 {k:g}배 넘게 벗어난 값. 총 count와 유전자 수는 log10 값으로 계산함. 이 기준은 제거에 쓰지 않고, config의 고정 기준과 비교하는 데 씀.",
+    f"기준: 중앙값에서 MAD의 {k:g}배 넘게 벗어난 값. 총 count와 유전자 수는 log10 값으로 계산한다. 이 기준은 제거에 쓰지 않고, config의 고정 기준과 비교하는 데 쓴다.",
     "",
     "| 지표 | 낮은 쪽 경계 | 낮은 쪽 이상값 | 높은 쪽 경계 | 높은 쪽 이상값 |",
     "|---|---|---|---|---|",
@@ -147,23 +147,23 @@ lines = [
     f"- 고정 기준으로 탈락: {o['n_fixed_rule_fail']}개",
     f"- MAD 기준(낮은 쪽)으로 탈락: {o['n_mad_low_fail']}개",
     f"- 둘 다 탈락: {o['n_both']}개, 고정 기준만: {o['n_fixed_only']}개, MAD 기준만: {o['n_mad_only']}개",
-    f"- 미토콘드리아 비율은 최대 {o['pct_mt_max']:.2f}%로 고정 기준에 걸리는 spot이 없음. MAD 기준으로는 {o['n_pct_mt_high']}개가 높은 쪽 이상값이지만 절대값이 낮아 제거하지 않음.",
-    f"- 높은 쪽 count 이상값은 {o['n_counts_high']}개임. 있더라도 제거하지 않는 것이 규칙임. Visium에서 높은 count는 세포가 빽빽한 자리를 뜻할 수 있음.",
+    f"- 미토콘드리아 비율은 최대 {o['pct_mt_max']:.2f}%로 고정 기준에 걸리는 spot이 없다. MAD 기준으로는 {o['n_pct_mt_high']}개가 높은 쪽 이상값이지만 절대값이 낮아 제거하지 않는다.",
+    f"- 높은 쪽 count 이상값은 {o['n_counts_high']}개. 있더라도 제거하지 않는 것이 규칙. Visium에서 높은 count는 세포가 빽빽한 자리를 뜻할 수 있다.",
     "",
     "## 편향",
     "",
     "| 점검 | 값 | 해석 |",
     "|---|---|---|",
     f"| 가장자리 spot(이웃 {N_NEIGHS}개 미만) 수 | {b['n_edge_spots']} | QC 전 spot 기준. 이웃이 하나도 없는 spot {b['n_isolated_spots']}개 포함 |",
-    f"| 총 count 중앙값: 가장자리 / 내부 | {b['median_counts_edge']:.0f} / {b['median_counts_interior']:.0f} (비 {b['edge_interior_counts_ratio']:.2f}) | 1에서 멀수록 가장자리 측정량이 다름 |",
-    f"| 고정 기준 탈락 비율: 가장자리 / 내부 | {b['fixed_fail_frac_edge']:.1%} / {b['fixed_fail_frac_interior']:.1%} | 가장자리 쏠림 점검. 두 값이 비슷하면 쏠림이 약함 |",
-    f"| 고정 기준 탈락 spot의 덩어리 | 덩어리 {b['fixed_fail_n_components']}개, 가장 큰 덩어리 {b['fixed_fail_largest_component']}개, 홀로 떨어진 spot {b['fixed_fail_n_isolated']}개 | 맞닿은 탈락 spot끼리 묶은 것. 큰 덩어리는 한 자리의 측정 문제를 시사함 |",
-    f"| 총 count(log)의 Moran's I | {b['moran_total_counts']:.3f} | 0보다 크면 측정량이 공간적으로 쏠려 있음 |",
-    f"| 미토콘드리아 비율의 Moran's I | {b['moran_pct_mt']:.3f} | 0보다 크면 특정 구역에 몰려 있음 |",
-    f"| 총 count와 유전자 수의 순위 상관 | {b['spearman_counts_genes']:.3f} | 두 QC 지표가 사실상 같은 정보를 담음 |",
-    f"| 기증자 수 / 절편 수 | {b['n_donors']} / {b['n_sections']} | 반복이 없어 결과를 일반화할 수 없음 |",
+    f"| 총 count 중앙값: 가장자리 / 내부 | {b['median_counts_edge']:.0f} / {b['median_counts_interior']:.0f} (비 {b['edge_interior_counts_ratio']:.2f}) | 1에서 멀수록 가장자리 측정량이 다르다 |",
+    f"| 고정 기준 탈락 비율: 가장자리 / 내부 | {b['fixed_fail_frac_edge']:.1%} / {b['fixed_fail_frac_interior']:.1%} | 가장자리 쏠림 점검. 두 값이 비슷하면 쏠림이 약하다 |",
+    f"| 고정 기준 탈락 spot의 덩어리 | 덩어리 {b['fixed_fail_n_components']}개, 가장 큰 덩어리 {b['fixed_fail_largest_component']}개, 홀로 떨어진 spot {b['fixed_fail_n_isolated']}개 | 맞닿은 탈락 spot끼리 묶은 것. 큰 덩어리는 한 자리의 측정 문제를 시사한다 |",
+    f"| 총 count(log)의 Moran's I | {b['moran_total_counts']:.3f} | 0보다 크면 측정량이 공간적으로 쏠려 있다 |",
+    f"| 미토콘드리아 비율의 Moran's I | {b['moran_pct_mt']:.3f} | 0보다 크면 특정 구역에 몰려 있다 |",
+    f"| 총 count와 유전자 수의 순위 상관 | {b['spearman_counts_genes']:.3f} | 두 QC 지표가 사실상 같은 정보를 담는다 |",
+    f"| 기증자 수 / 절편 수 | {b['n_donors']} / {b['n_sections']} | 반복이 없어 결과를 일반화할 수 없다 |",
     "",
-    "총 count가 공간적으로 쏠려 있으면 정규화 전 값으로 한 분석은 측정량이 많은 자리를 구역으로 착각할 수 있음. 그래서 3단계에서 정규화하고, 4단계 뒤에 클러스터와 총 count의 관련성을 다시 점검함(검증 V14).",
+    "총 count가 공간적으로 쏠려 있으면 정규화 전 값으로 한 분석은 측정량이 많은 자리를 구역으로 착각할 수 있다. 그래서 3단계에서 정규화하고, 4단계 뒤에 클러스터와 총 count의 관련성을 다시 점검한다(검증 V14).",
     "",
 ]
 (OUT / "audit_report.md").write_text("\n".join(lines), encoding="utf-8")

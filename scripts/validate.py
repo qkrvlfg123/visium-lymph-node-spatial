@@ -1,9 +1,9 @@
-"""검증: 미리 정한 기준(docs/analysis_plan.md, config.toml)으로 결과를 판정함.
+"""검증: 미리 정한 기준(docs/analysis_plan.md, config.toml)으로 결과를 판정한다.
 
 하는 일: 각 단계가 저장한 results/metrics/*.json을 읽어 기준별 통과 여부를 판정하고
-        results/validation_report.md로 기록함.
-규칙: "필수" 기준이 하나라도 미달이면 종료 코드 1로 끝남. "참고" 기준 미달은 한계로 기록함.
-      재현성(V15)은 지금의 코드와 설정으로 2회 실행 비교를 마친 경우에만 판정하고, 아니면 "미실행"으로 적음.
+        results/validation_report.md로 기록한다.
+규칙: "필수" 기준이 하나라도 미달이면 종료 코드 1로 끝난다. "참고" 기준 미달은 한계로 기록한다.
+      재현성(V15)은 지금의 코드와 설정으로 2회 실행 비교를 마친 경우에만 판정하고, 아니면 "미실행"으로 적는다.
 """
 import json
 import sys
@@ -57,7 +57,7 @@ add("V13", "참고", "Moran's I의 발현량 편향", f"I와 평균 발현량의
     f"{m6['I_mean_expr_spearman']:.3f} (상위 {m6['n_bias_top']}개 중 리보솜 {m6['bias_top_n_ribo']}개)", m6["I_mean_expr_spearman"] < V["max_I_mean_expr_spearman"])
 add("V14", "참고", "클러스터의 측정량 편향", f"클러스터가 설명하는 log 총 count 분산 비율 {V['max_depth_eta2_by_cluster']} 미만", f"{m4['depth_eta2_by_cluster']:.3f}", m4["depth_eta2_by_cluster"] < V["max_depth_eta2_by_cluster"])
 
-# V15: 재현성 비교가 지금의 코드·설정·결과에 대한 것일 때만 판정함
+# V15: 재현성 비교가 지금의 코드·설정·결과에 대한 것일 때만 판정한다
 repro_name = "재현성"
 repro_crit = f"전체를 두 번 실행해 클러스터 라벨이 같고 Moran's I 최대 차이 {V['repro_moran_abs_tol']:g} 미만"
 if repro is None:
@@ -72,7 +72,7 @@ lo, hi = V["edge_depth_ratio_range"]
 ratio = ma["bias"]["edge_interior_counts_ratio"]
 add("V16", "참고", "가장자리 측정량 편향", f"가장자리와 내부의 총 count 중앙값 비가 {lo}~{hi}", f"{ratio:.3f}", lo <= ratio <= hi)
 
-# V17: 손으로 쓴 문서의 핵심 수치를 지표 파일의 값과 대조함 (문서에 그 문자열이 있어야 통과)
+# V17: 손으로 쓴 문서의 핵심 수치를 지표 파일의 값과 대조한다 (문서에 그 문자열이 있어야 통과)
 S, ST, QA, DL = "SUMMARY.md", "STORY.md", "docs/qa_notes.md", "docs/decision_log.md"
 n_removed = m2["n_spots_before"] - m2["n_spots_after"]
 facts = [
@@ -114,7 +114,7 @@ def mark(c):
 lines = [
     "# 검증 보고서",
     "",
-    "`scripts/validate.py`가 자동으로 만든 파일임. 기준의 정의는 `docs/analysis_plan.md`, 기준값은 `config.toml`, 수치의 원본은 `results/metrics/`.",
+    "`scripts/validate.py`가 자동으로 만든 파일. 기준의 정의는 `docs/analysis_plan.md`, 기준값은 `config.toml`, 수치의 원본은 `results/metrics/`.",
     "",
     f"- 필수 기준: {sum(c['kind'] == '필수' for c in checks)}개 중 미달 {len(must_fail)}개, 미실행 {len(must_pending)}개",
     f"- 참고 기준: {sum(c['kind'] == '참고' for c in checks)}개 중 미달 {len(ref_fail)}개",
@@ -127,11 +127,11 @@ lines += ["", "## 미달 항목의 처리", ""]
 if not must_fail and not ref_fail and not must_pending:
     lines.append("미달 항목 없음.")
 for c in must_fail:
-    lines.append(f"- **{c['id']} {c['name']} (필수 미달)**: 관측값 {c['observed']}. 원인을 확인하기 전에는 결과를 쓰지 않음.")
+    lines.append(f"- **{c['id']} {c['name']} (필수 미달)**: 관측값 {c['observed']}. 원인을 확인하기 전에는 결과를 쓰지 않는다.")
 for c in must_pending:
     lines.append(f"- **{c['id']} {c['name']} (필수 미실행)**: {c['observed']}")
 for c in ref_fail:
-    lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록함.")
+    lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.")
 lines.append("")
 (OUT / "validation_report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 save_metrics("validation", {"checks": checks, "n_must_fail": len(must_fail), "n_must_pending": len(must_pending), "n_reference_fail": len(ref_fail)})

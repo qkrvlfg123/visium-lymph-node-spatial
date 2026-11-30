@@ -1,6 +1,6 @@
 # 검증 보고서
 
-`scripts/validate.py`가 자동으로 만든 파일임. 기준의 정의는 `docs/analysis_plan.md`, 기준값은 `config.toml`, 수치의 원본은 `results/metrics/`.
+`scripts/validate.py`가 자동으로 만든 파일. 기준의 정의는 `docs/analysis_plan.md`, 기준값은 `config.toml`, 수치의 원본은 `results/metrics/`.
 
 - 필수 기준: 13개 중 미달 0개, 미실행 0개
 - 참고 기준: 5개 중 미달 3개
@@ -28,6 +28,6 @@
 
 ## 미달 항목의 처리
 
-- **V08 난수 시드 안정성 (참고 미달)**: 관측값 평균 0.760 (최소 0.676). 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록함.
-- **V09 PC 개수 민감도 (참고 미달)**: 관측값 최소 0.607. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록함.
-- **V13 Moran's I의 발현량 편향 (참고 미달)**: 관측값 0.567 (상위 100개 중 리보솜 38개). 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록함.
+- **V08 난수 시드 안정성 (참고 미달)**: 관측값 평균 0.760 (최소 0.676). 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.
+- **V09 PC 개수 민감도 (참고 미달)**: 관측값 최소 0.607. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.
+- **V13 Moran's I의 발현량 편향 (참고 미달)**: 관측값 0.567 (상위 100개 중 리보솜 38개). 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.

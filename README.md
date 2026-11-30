@@ -1,6 +1,6 @@
 # 사람 림프절 Visium 공간전사체 분석
 
-10x Genomics 공개 데이터 `V1_Human_Lymph_Node`(사람 림프절 절편 1장)로 QC, 정규화, 클러스터링, 공간 시각화, 공간변이유전자(Moran's I) 분석을 수행함. 목표, 데이터, 규칙, 검증 기준을 먼저 정의하고, 그 기준으로 결과를 자동 판정하는 구조로 만듦.
+10x Genomics 공개 데이터 `V1_Human_Lymph_Node`(사람 림프절 절편 1장)로 QC, 정규화, 클러스터링, 공간 시각화, 공간변이유전자(Moran's I) 분석을 수행했다. 목표, 데이터, 규칙, 검증 기준을 먼저 정의하고, 그 기준으로 결과를 자동 판정하는 구조로 만들었다.
 
 ## 문서
 
@@ -45,12 +45,12 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\python.exe run_all.py --repro    # 전체 2회 실행해 결과 비교 후 검증
 ```
 
-- 데이터는 첫 실행 때 자동으로 내려받음(약 39MB). 중간 산출물까지 약 2GB가 `data/`에 생김.
-- `data/`를 다른 위치에 두려면 환경 변수 `VISIUM_DATA_DIR`에 경로를 지정함.
-- 필수 검증 기준이 하나라도 미달이면 `run_all.py`가 종료 코드 1로 끝남.
-- 재현성 기준(V15)은 `--repro`로 실행해야 판정됨. 코드나 설정을 바꾼 뒤에는 이전 비교 결과를 쓰지 않고 "미실행"으로 표시함.
-- 2회 실행 비교는 이 컴퓨터에서 약 25분 걸림.
+- 데이터는 첫 실행 때 자동으로 내려받는다(약 39MB). 중간 산출물까지 약 2GB가 `data/`에 생긴다.
+- `data/`를 다른 위치에 두려면 환경 변수 `VISIUM_DATA_DIR`에 경로를 지정한다.
+- 필수 검증 기준이 하나라도 미달이면 `run_all.py`가 종료 코드 1로 끝난다.
+- 재현성 기준(V15)은 `--repro`로 실행해야 판정된다. 코드나 설정을 바꾼 뒤에는 이전 비교 결과를 쓰지 않고 "미실행"으로 표시한다.
+- 2회 실행 비교는 이 컴퓨터에서 약 25분 걸린다.
 
 ## 실행 환경
 
-Windows 11, Python 3.12, scanpy 1.12.6, squidpy 1.8.4. 전체 버전은 `requirements.txt`와 `results/run_manifest.json`에 있음.
+Windows 11, Python 3.12, scanpy 1.12.6, squidpy 1.8.4. 전체 버전은 `requirements.txt`와 `results/run_manifest.json`에 있다.
