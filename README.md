@@ -19,6 +19,7 @@
 ```
 config.toml            결과에 영향을 주는 기준값 전부 (QC 기준, 클러스터 설정, 검증 문턱, 원본 파일 체크섬)
 run_all.py             전체 실행과 재현성 비교
+validate_selftest.py   검증 기준을 일부러 어긋나게 해 판정이 바뀌는지 확인
 scripts/
   common.py            설정 로드, 경로, 시드, 지표 저장
   step1_load.py        데이터 로드, 출처와 무결성 확인
@@ -43,6 +44,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
 .venv\Scripts\python.exe run_all.py            # 전체 1회 실행 후 검증
 .venv\Scripts\python.exe run_all.py --repro    # 전체 2회 실행해 결과 비교 후 검증
+.venv\Scripts\python.exe validate_selftest.py  # 검증 기준이 실제로 걸러내는지 역방향 시험
 ```
 
 - 데이터는 첫 실행 때 자동으로 내려받는다(약 39MB). 중간 산출물까지 약 2GB가 `data/`에 생긴다.
