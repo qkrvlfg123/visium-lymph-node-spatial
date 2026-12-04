@@ -1,0 +1,20 @@
+# 검증 도구의 역방향 시험 자동 실행. 저장소에 담긴 결과 파일만 쓰고 데이터 다운로드나
+# 재분석을 하지 않는다. 검증 스크립트는 표준 라이브러리만 쓴다.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 검증 도구 역방향 시험
+        run: python validate_selftest.py
