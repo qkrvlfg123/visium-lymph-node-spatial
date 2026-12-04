@@ -141,10 +141,23 @@ def prepare(dst):
 
 
 def judge(tmp, cid):
-    """임시 폴더에서 검증을 돌리고 해당 기준의 판정을 돌려준다."""
-    subprocess.run([sys.executable, str(tmp / "scripts" / "validate.py")], cwd=str(tmp),
-                   capture_output=True, text=True, encoding="utf-8", errors="replace")
-    checks = json.loads(metric(tmp, "validation").read_text(encoding="utf-8"))["checks"]
+    """임시 폴더에서 검증을 돌리고 해당 기준의 판정을 돌려준다.
+
+    검증이 판정 파일을 남기지 못하면(불러오기 실패·예외 등) "오류" 를 돌려준다.
+    돌리기 전에 이전 판정 파일을 지운다. 지우지 않으면 검증이 죽어도 직전 판정이
+    그대로 읽혀 "통과" 로 오인된다.
+    종료 코드는 기준 미달일 때도 0 이 아니므로 크래시 판별에 쓰지 않는다.
+    """
+    out = metric(tmp, "validation")
+    out.unlink(missing_ok=True)
+    proc = subprocess.run([sys.executable, str(tmp / "scripts" / "validate.py")], cwd=str(tmp),
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if not out.exists():
+        tail = [ln for ln in (proc.stderr or proc.stdout or "").splitlines() if ln.strip()]
+        print(f"  [오류] {cid}: 검증이 판정 파일을 남기지 못함 (exit {proc.returncode})"
+              + (f" — {tail[-1][:120]}" if tail else ""))
+        return "오류"
+    checks = json.loads(out.read_text(encoding="utf-8"))["checks"]
     for c in checks:
         if c["id"] == cid:
             return "미실행" if c["passed"] is None else ("통과" if c["passed"] else "미달")
