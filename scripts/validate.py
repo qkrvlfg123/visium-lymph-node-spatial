@@ -196,4 +196,15 @@ lines.append("")
 (OUT / "validation_report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 save_metrics("validation", {"checks": checks, "n_must_fail": len(must_fail), "n_must_pending": len(must_pending), "n_reference_fail": len(ref_fail)})
 print("\n".join(lines))
-sys.exit(1 if must_fail else 0)
+# 필수 기준이 미실행이면 "검증됨" 이라고 말할 수 없다. 미달과 뜻이 다르므로 종료 코드를
+# 2 로 구분하되, 0 으로 끝내지는 않는다. 2026-12-07 까지는 미실행을 보고서 글로만 남기고
+# 0 으로 끝냈다 - 재현성(V15)을 한 번도 안 돌린 상태에서도 통과로 읽혔다.
+if must_fail:
+    print("")
+    print(f"필수 미달 {len(must_fail)}개 - 결과를 쓰지 않는다. (종료 코드 1)")
+    sys.exit(1)
+if must_pending:
+    print("")
+    print(f"필수 미실행 {len(must_pending)}개 - 검증을 끝낸 것이 아니다. (종료 코드 2)")
+    sys.exit(2)
+sys.exit(0)

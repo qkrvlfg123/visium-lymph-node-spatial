@@ -145,6 +145,39 @@ CASES = [
 ]
 
 
+def exit_code(tmp):
+    """임시 폴더에서 검증을 돌리고 종료 코드만 돌려준다."""
+    proc = subprocess.run([sys.executable, str(tmp / "scripts" / "validate.py")], cwd=str(tmp),
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return proc.returncode
+
+
+def exit_code_cases(base, works):
+    """종료 코드 자체를 시험한다.
+
+    기준별 판정(위 CASES)과 전체 종료 코드는 다른 것이다. 2026-12-07 까지 검증은
+    필수 기준이 "미실행" 이어도 종료 코드 0 으로 끝났다. 보고서 글에는 미실행이라고
+    적히지만, 종료 코드만 보는 쪽에서는 통과로 읽혔다. 그래서 종료 코드도 시험한다.
+
+    대조를 함께 본다. 바꾸지 않은 상태가 0 으로 끝나는지도 확인해야 변조를 잡았다는
+    말이 성립한다.
+    """
+    rows = []
+    cases = [
+        ("E00 바꾸지 않은 상태", None, 0),
+        ("E01 필수 미달(V01 원본 해시 불일치)", break_v01, 1),
+        ("E02 필수 미실행(V15 코드 지문 불일치)", break_v15, 2),
+    ]
+    for name, breaker, want in cases:
+        work = Path(tempfile.mkdtemp(prefix="vln_selftest_exit_"))
+        works.append(work)
+        shutil.copytree(base, work, dirs_exist_ok=True)
+        if breaker is not None:
+            breaker(work)
+        got = exit_code(work)
+        rows.append((name, want, got, got == want))
+    return rows
+
 def prepare(dst):
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "config.toml", dst / "config.toml")
@@ -203,7 +236,14 @@ def main():
         print(f"{'ID':5s} {'바꾼 내용':{width}s} {'원래':5s} {'기대':5s} {'관측':5s} 결과")
         for cid, desc, before, after, expect, ok in rows:
             print(f"{cid:5s} {desc:{width}s} {before:5s} {expect:5s} {after:5s} {'OK' if ok else '덮이지 않음'}")
+        exit_rows = exit_code_cases(base, works)
+        print("")
+        print("전체 종료 코드(기준별 판정과 별개로, 0 이 아니어야 하는 경우)")
+        for name, want, got, ok in exit_rows:
+            print(f"  {name:40s} 기대 {want}  관측 {got}  {'OK' if ok else '어긋남'}")
+
         bad = [r[0] for r in rows if not r[5]]
+        bad += [n.split()[0] for n, _, _, ok in exit_rows if not ok]
         print(f"\n{len(rows)}개 중 {len(rows) - len(bad)}개가 기대대로 바뀜. 덮이지 않은 기준 {len(bad)}개"
               + (": " + ", ".join(bad) if bad else "."))
         return 1 if bad else 0
