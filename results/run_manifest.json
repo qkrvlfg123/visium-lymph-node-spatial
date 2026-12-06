@@ -1,5 +1,5 @@
 {
-  "finished_at": "2026-11-30T17:43:20",
+  "finished_at": "2026-12-06T18:45:34",
   "mode": "2회 실행 비교",
   "python": "3.12.13",
   "platform": "Windows-11-10.0.26300-SP0",
@@ -15,8 +15,8 @@
     "pandas": "3.1.1",
     "matplotlib": "3.11.2"
   },
-  "config_sha256": "27b59da76c67f8f10d966bce32ea8dd7547cdd901fee5d1f8e28ae3a9f4e7ee5",
-  "code_fingerprint": "ce1eb6368b2fa0941449e03193f67f5b52bed8c429bf9abcd3a91166e3dde4ce",
+  "config_sha256": "4e3abae5dfde34fd59916c71d81cd21481de2b510d205983a575dbc5b016fc83",
+  "code_fingerprint": "93e29cb4e73435b844794731d012876ab26af3c27e24b9e22decd32999a23236",
   "steps": [
     "step1_load",
     "step1b_audit",

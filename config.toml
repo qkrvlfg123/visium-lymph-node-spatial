@@ -56,6 +56,9 @@ n_overlap_top = 500      # HVG와 SVG의 겹침을 셀 때 쓰는 상위 유전�
 n_bias_top = 100         # 발현량 편향 점검에서 유전자 종류를 세는 상위 유전자 수
 n_figure_genes = 6       # 그림에 넣는 상위 유전자 수
 control_min_mean_expr = 1.0  # 대조 유전자(패턴 없음)의 평균 발현량 하한
+n_matched_bins = 10          # 발현량 맞춘 대조 분석에서 발현량을 나누는 분위 수
+n_matched_controls = 200     # 유전자 하나당 발현량이 가장 가까운 대조 유전자 수
+n_matched_export = 500       # results/moran_expr_matched.csv 에 적는 상위 유전자 수
 
 # 알려진 림프절 표지 유전자 묶음 (검증 V07과 그림에 사용)
 [markers]
@@ -78,6 +81,8 @@ max_shuffled_abs_I = 0.05           # V11
 min_top_perm_sig_frac = 0.95        # V12
 max_null_perm_sig_frac = 0.10       # V12
 max_I_mean_expr_spearman = 0.30     # V13
+max_matched_top_below_half = 0      # V13b. 상위 SVG 중 발현량 맞춘 대조군의 중앙값보다 낮은 유전자 수 상한
+max_matched_top_bin_spread = 20     # V13c. 발현량 보정 상위 목록의 발현 분위별 개수 최대-최소 차이 상한
 max_depth_eta2_by_cluster = 0.30    # V14
 edge_depth_ratio_range = [0.8, 1.25]  # V16
 repro_moran_abs_tol = 1e-6          # V15

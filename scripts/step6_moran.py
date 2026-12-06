@@ -12,8 +12,10 @@
 from common import CFG, DATA, FIG, OUT, SEED, plt, save_metrics, set_seed, sha256_text
 
 import numpy as np
+import pandas as pd
 import scanpy as sc
 import squidpy as sq
+from scipy import stats
 
 set_seed()
 M = CFG["moran"]
@@ -106,6 +108,98 @@ print("\n=== 점검 4: 발현량 편향 ===")
 print(f"Moran's I와 평균 발현량의 순위 상관(Spearman): {rho:.3f}")
 print(f"상위 {n_bias}개 중 미토콘드리아 {n_mt}개, 리보솜 {n_ribo}개, 면역글로불린 {n_ig}개")
 
+# --- 점검 5: 발현량 맞춘 대조군 ---
+# 점검 4의 순위 상관(0.567)만으로는 "상위 목록이 발현량 때문에 만들어졌는가"를 가릴 수 없다.
+# 발현량이 높은 유전자는 신호대잡음이 좋아 I 를 재기 쉽고, 발현량이 낮은 유전자는 잡음에
+# 묻혀 I 가 0 으로 눌린다. 그 바닥 효과만으로도 상관은 생긴다. 그래서 세 가지로 나눈다.
+#   A. 발현 구간 안에서도 상관이 남는가  → 바닥 효과인지 확인
+#   B. 상위 유전자가 같은 발현량의 다른 유전자보다 I 가 높은가  → 목록이 가짜인지 확인
+#   C. 발현량을 보정해 다시 순위를 매기면 목록이 어떻게 바뀌는가
+nb = M["n_matched_bins"]
+K = M["n_matched_controls"]
+res["expr_bin"] = pd.qcut(np.log1p(res.mean_expr), nb, labels=False, duplicates="drop")
+
+# A. 구간 안 상관
+within = res.groupby("expr_bin").apply(
+    lambda d: stats.spearmanr(d.I, d.mean_expr).statistic if len(d) > 2 else np.nan,
+    include_groups=False)
+within_med = float(np.nanmedian(np.abs(within)))
+
+# B·C. 발현량이 가장 가까운 K개를 대조군으로 두고 백분위를 구한다(자기 자신 제외).
+le = np.log1p(res.mean_expr.values)
+Ivals = res.I.values
+order = np.argsort(le, kind="stable")
+rank_of = np.empty(len(res), int)
+rank_of[order] = np.arange(len(res))
+
+
+def matched_idx(i, pool_order=order, n=K):
+    """i 와 발현량이 가장 가까운 유전자 n개의 위치(자기 자신 제외)."""
+    hi = min(len(pool_order), rank_of[i] + n // 2 + 1)
+    lo = max(0, hi - n - 1)
+    hi = min(len(pool_order), lo + n + 1)
+    idx = pool_order[lo:hi]
+    return idx[idx != i]
+
+
+pct = np.empty(len(res))
+for i in range(len(res)):
+    c = matched_idx(i)
+    pct[i] = float((Ivals[c] < Ivals[i]).mean())
+res["matched_pct"] = pct
+
+n_bias = M["n_bias_top"]
+top_pct = res.matched_pct.values[:n_bias]          # res 는 I 내림차순
+n_below_half = int((top_pct < 0.5).sum())
+top_pct_med = float(np.median(top_pct))
+
+# 리보솜 유전자 대 발현량 맞춘 대조(리보솜·면역글로불린·미토콘드리아 제외)
+is_ribo = res.index.str.startswith(("RPS", "RPL"))
+is_ig = res.index.str.startswith(("IGH", "IGK", "IGL"))
+is_mt = res.index.str.startswith("MT-")
+pool = np.where(~(is_ribo | is_ig | is_mt))[0]
+pool_le, pool_I = le[pool], Ivals[pool]
+ribo_pos = np.where(is_ribo)[0]
+ribo_diff = np.array([Ivals[i] - np.median(pool_I[np.argsort(np.abs(pool_le - le[i]))[:K]])
+                      for i in ribo_pos])
+ribo_med = float(np.median(ribo_diff))
+ribo_frac_above = float((ribo_diff > 0).mean())
+ribo_p = float(stats.wilcoxon(ribo_diff).pvalue) if len(ribo_diff) > 1 else float("nan")
+
+# C. 발현량 보정 순위
+adj = res.sort_values(["matched_pct", "I"], ascending=False)
+adj_top = adj.head(n_bias)
+adj_bin_counts = adj_top.expr_bin.value_counts().reindex(range(nb), fill_value=0)
+adj_bin_spread = int(adj_bin_counts.max() - adj_bin_counts.min())
+adj_n_ribo = int(adj_top.index.str.startswith(("RPS", "RPL")).sum())
+adj_overlap = int(len(set(adj_top.index) & set(res.index[:n_bias])))
+adj[["I", "mean_expr", "matched_pct", "expr_bin", "pval_norm_fdr_bh"]].head(
+    M["n_matched_export"]).round(6).to_csv(OUT / "moran_expr_matched.csv")
+
+# 측정량 자체의 공간 구조 — 리보솜 신호를 깊이 artifact 로 볼 수 있는지의 맥락
+dep = adata.copy()
+dep.obs["log_counts"] = np.log1p(dep.obs["total_counts"].values)
+dep.obs["ribo_mean"] = np.asarray(dep[:, res.index[is_ribo]].X.mean(axis=1)).ravel()
+sq.gr.spatial_autocorr(dep, mode="moran", attr="obs", genes=["log_counts", "ribo_mean"],
+                       n_perms=None, n_jobs=1, show_progress_bar=False)
+depth_I = float(dep.uns["moranI"].loc["log_counts", "I"])
+ribo_spot_I = float(dep.uns["moranI"].loc["ribo_mean", "I"])
+depth_ribo_r = float(stats.pearsonr(dep.obs.log_counts, dep.obs.ribo_mean).statistic)
+del dep
+
+print()
+print("=== 점검 5: 발현량 맞춘 대조군 ===")
+print(f"A. 발현 {nb}분위 안에서의 |상관| 중앙값: {within_med:.3f} (전체 상관 {rho:.3f})")
+print(f"B. 상위 {n_bias}개의 대조군 대비 백분위: 중앙 {top_pct_med:.1%}, "
+      f"50% 미만 {n_below_half}개")
+print(f"   리보솜 {len(ribo_diff)}개의 I − 대조군 중앙값: {ribo_med:+.3f} "
+      f"({ribo_frac_above:.1%}가 대조군보다 높음, Wilcoxon p={ribo_p:.1e})")
+print(f"C. 발현량 보정 상위 {n_bias}개: 리보솜 {adj_n_ribo}개, "
+      f"발현분위 편차 {adj_bin_spread}, 원래 상위와 겹침 {adj_overlap}개")
+print(f"   보정 상위 10개: {', '.join(adj.index[:10])}")
+print(f"맥락: 측정량(log 총 count)의 Moran's I {depth_I:.3f}, "
+      f"리보솜 평균의 I {ribo_spot_I:.3f}, 둘의 spot 단위 상관 {depth_ribo_r:.3f}")
+
 # 그림 6-1: 상위 SVG 6개(면역글로불린/미토콘드리아는 대표 1개씩, 리보솜 제외) + 대조 2개
 picked, seen_ig, seen_mt = [], False, False
 for g in res.index:
@@ -147,6 +241,36 @@ axes[2].set(title="변동성(HVG 기준) 대 Moran's I (주황: HVG)", xlabel="�
 fig.tight_layout()
 fig.savefig(FIG / "06_moran_validation.png", dpi=150)
 
+# 그림 6-3: 발현량 편향의 원인 분해 (점검 5)
+fig, axes = plt.subplots(1, 3, figsize=(19, 5.4))
+ax = axes[0]
+sc_ = ax.scatter(np.log1p(res.mean_expr), res.I, s=4, alpha=0.35,
+                 c=res.matched_pct, cmap="coolwarm", vmin=0, vmax=1)
+ax.set(xlabel="log1p(평균 발현량)", ylabel="Moran's I",
+       title=f"발현량 대 I (색 = 발현량 맞춘 대조군 대비 백분위)\n전체 상관 {rho:.3f} · 분위 안 |상관| 중앙 {within_med:.3f}")
+fig.colorbar(sc_, ax=ax, label="대조군 대비 백분위")
+for g in adj.index[:6]:
+    ax.annotate(g, (np.log1p(res.loc[g, "mean_expr"]), res.loc[g, "I"]),
+                fontsize=8, xytext=(3, 3), textcoords="offset points")
+
+ax = axes[1]
+ax.hist(ribo_diff, bins=30, color="#dd8452", edgecolor="white")
+ax.axvline(0, color="#444", lw=1.5, ls="--")
+ax.axvline(ribo_med, color="#c44e52", lw=2)
+ax.set(xlabel="리보솜 유전자의 I − 발현량 맞춘 대조군의 I 중앙값", ylabel="유전자 수",
+       title=f"리보솜 유전자는 같은 발현량의 다른 유전자보다 I 가 높다\n중앙 {ribo_med:+.3f} · {ribo_frac_above:.1%}가 대조군보다 높음 (p={ribo_p:.0e})")
+
+ax = axes[2]
+raw_counts = res.head(n_bias).expr_bin.value_counts().reindex(range(nb), fill_value=0)
+w = 0.4
+ax.bar(np.arange(nb) - w/2, raw_counts.values, w, label=f"원래 I 상위 {n_bias}", color="#8c8c8c")
+ax.bar(np.arange(nb) + w/2, adj_bin_counts.values, w, label=f"발현량 보정 상위 {n_bias}", color="#4c72b0")
+ax.set(xlabel="발현량 분위 (0=낮음)", ylabel="유전자 수", xticks=np.arange(nb),
+       title=f"보정하면 발현 분위에 고르게 퍼진다\n리보솜 {int(res.head(n_bias).index.str.startswith(('RPS','RPL')).sum())}개 → {adj_n_ribo}개 · 두 목록 겹침 {adj_overlap}개")
+ax.legend()
+fig.tight_layout()
+fig.savefig(FIG / "06_expr_matched.png", dpi=150)
+
 fingerprint = sha256_text(",".join(f"{g}:{i:.6f}" for g, i in sorted(res.I.items())))
 save_metrics("step6_moran", {
     "n_genes": int(len(res)),
@@ -173,6 +297,19 @@ save_metrics("step6_moran", {
     "bias_top_n_mt": n_mt,
     "bias_top_n_ribo": n_ribo,
     "bias_top_n_ig": n_ig,
+    "within_bin_spearman_abs_median": within_med,
+    "matched_pct_top_median": top_pct_med,
+    "matched_pct_top_below_half": n_below_half,
+    "ribo_vs_matched_median": ribo_med,
+    "ribo_vs_matched_frac_above": ribo_frac_above,
+    "ribo_vs_matched_wilcoxon_p": ribo_p,
+    "matched_top_n_ribo": adj_n_ribo,
+    "matched_top_bin_spread": adj_bin_spread,
+    "matched_top_overlap_raw": adj_overlap,
+    "matched_top10": list(adj.index[:10]),
+    "depth_moran_I": depth_I,
+    "ribo_mean_spot_moran_I": ribo_spot_I,
+    "depth_ribo_spot_pearson": depth_ribo_r,
     "figure_genes": show,
     "moran_I_sha256": fingerprint,
 })

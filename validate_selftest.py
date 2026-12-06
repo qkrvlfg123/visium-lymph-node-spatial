@@ -87,6 +87,22 @@ def break_v12(tmp):
     edit_metric(tmp, "step6_moran", lambda d: d.update(perm_top_sig_frac=0.1))
 
 
+def break_v13(tmp):
+    """참고 기준이라 지금은 미달이다. 상관을 낮춰 판정이 따라오는지 본다."""
+    edit_metric(tmp, "step6_moran", lambda d: d.update(I_mean_expr_spearman=0.10))
+
+
+def break_v13b(tmp):
+    """상위 SVG 가운데 발현량 맞춘 대조군보다 I 가 낮은 유전자가 많다고 바꾼다."""
+    edit_metric(tmp, "step6_moran", lambda d: d.update(matched_pct_top_below_half=30,
+                                                       matched_pct_top_median=0.42))
+
+
+def break_v13c(tmp):
+    """발현량 보정 상위 목록이 한 분위에 쏠렸다고 바꾼다 → 보정이 듣지 않는 상태."""
+    edit_metric(tmp, "step6_moran", lambda d: d.update(matched_top_bin_spread=60))
+
+
 def break_v15(tmp):
     """클러스터 라벨 해시를 바꾼다 → 저장된 2회 실행 비교가 지금 결과와 달라 미실행이 되어야 한다."""
     edit_metric(tmp, "step4_cluster", lambda d: d.update(cluster_labels_sha256="0" * 64))
@@ -120,6 +136,9 @@ CASES = [
     ("V10", "직접 계산과의 차이를 0.1로", break_v10, "미달"),
     ("V11", "위치 셔플 I 를 0.5로", break_v11, "미달"),
     ("V12", "순열 유의 비율을 10%로", break_v12, "미달"),
+    ("V13", "발현량 순위상관을 0.10으로 낮춤(참고 미달 → 통과)", break_v13, "통과"),
+    ("V13b", "대조군보다 낮은 상위 유전자를 30개로", break_v13b, "미달"),
+    ("V13c", "보정 상위 목록을 한 분위로 쏠리게", break_v13c, "미달"),
     ("V15", "클러스터 라벨 해시를 바꿈", break_v15, "미실행"),
     ("V16", "가장자리 count 비를 2.0으로", break_v16, "미달"),
     ("V17", "문서의 핵심 수치 하나를 바꿈", break_v17, "미달"),

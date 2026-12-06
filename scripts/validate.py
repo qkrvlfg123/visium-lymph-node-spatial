@@ -20,8 +20,10 @@ repro = json.loads(repro_path.read_text(encoding="utf-8")) if repro_path.exists(
 checks = []
 
 
-def add(cid, kind, name, criterion, observed, passed):
-    checks.append({"id": cid, "kind": kind, "name": name, "criterion": criterion, "observed": observed, "passed": None if passed is None else bool(passed)})
+def add(cid, kind, name, criterion, observed, passed, note=None):
+    """note: 미달일 때 보고서에 적을 설명. 없으면 기본 문장을 쓴다."""
+    checks.append({"id": cid, "kind": kind, "name": name, "criterion": criterion, "observed": observed,
+                   "passed": None if passed is None else bool(passed), "note": note})
 
 
 miss = ma["missing"]
@@ -54,7 +56,22 @@ add("V11", "필수", "위치 셔플 음성 대조", f"위치를 섞은 뒤 I 절
 add("V12", "필수", "순열 검정", f"상위 유전자 중 p < {ALPHA}인 비율 {V['min_top_perm_sig_frac']:.0%} 이상, I가 0에 가까운 유전자 중에서는 {V['max_null_perm_sig_frac']:.0%} 이하",
     f"상위 {m6['perm_top_sig_frac']:.1%}, 0 근처 {m6['perm_null_sig_frac']:.1%}", m6["perm_top_sig_frac"] >= V["min_top_perm_sig_frac"] and m6["perm_null_sig_frac"] <= V["max_null_perm_sig_frac"])
 add("V13", "참고", "Moran's I의 발현량 편향", f"I와 평균 발현량의 순위 상관 {V['max_I_mean_expr_spearman']} 미만",
-    f"{m6['I_mean_expr_spearman']:.3f} (상위 {m6['n_bias_top']}개 중 리보솜 {m6['bias_top_n_ribo']}개)", m6["I_mean_expr_spearman"] < V["max_I_mean_expr_spearman"])
+    f"{m6['I_mean_expr_spearman']:.3f} (상위 {m6['n_bias_top']}개 중 리보솜 {m6['bias_top_n_ribo']}개)",
+    m6["I_mean_expr_spearman"] < V["max_I_mean_expr_spearman"],
+    note=(f"관측값 {m6['I_mean_expr_spearman']:.3f}. 기준을 바꾸지 않고 원인을 나눠 쟀다(step6 점검 5). "
+          f"상관의 거의 전부는 **검출 바닥** 때문이다 — 발현 {m6['n_bias_top'] and CFG['moran']['n_matched_bins']}분위 "
+          f"안에서의 |상관| 중앙값은 {m6['within_bin_spearman_abs_median']:.3f} 로, 상관은 구간을 가로질러 생긴다. "
+          f"발현량이 낮은 유전자는 잡음에 묻혀 I 가 0 으로 눌린다. "
+          f"다만 상위 목록이 발현량으로 만들어진 것은 아니다(V13b). "
+          f"순위 자체는 거칠다 — 발현량을 보정하면 상위 {m6['n_bias_top']}개 중 "
+          f"{m6['matched_top_overlap_raw']}개만 남는다(V13c, `results/moran_expr_matched.csv`). "
+          f"두 순위를 모두 남기고, 원래 I 순위만으로 생물학적 중요도를 읽지 않는다."))
+add("V13b", "참고", "상위 SVG가 발현량 때문인지", f"상위 {m6['n_bias_top']}개 가운데 발현량 맞춘 대조군의 중앙값보다 I가 낮은 유전자 {V['max_matched_top_below_half']}개 이하",
+    f"{m6['matched_pct_top_below_half']}개 (대조군 대비 백분위 중앙 {m6['matched_pct_top_median']:.1%})",
+    m6["matched_pct_top_below_half"] <= V["max_matched_top_below_half"])
+add("V13c", "참고", "발현량 보정 순위의 균등성", f"보정 상위 {m6['n_bias_top']}개의 발현 분위별 개수 최대-최소 차이 {V['max_matched_top_bin_spread']} 이하",
+    f"차이 {m6['matched_top_bin_spread']} (리보솜 {m6['bias_top_n_ribo']}개 → {m6['matched_top_n_ribo']}개)",
+    m6["matched_top_bin_spread"] <= V["max_matched_top_bin_spread"])
 add("V14", "참고", "클러스터의 측정량 편향", f"클러스터가 설명하는 log 총 count 분산 비율 {V['max_depth_eta2_by_cluster']} 미만", f"{m4['depth_eta2_by_cluster']:.3f}", m4["depth_eta2_by_cluster"] < V["max_depth_eta2_by_cluster"])
 
 # V15: 재현성 비교가 지금의 코드·설정·결과에 대한 것일 때만 판정한다
@@ -91,6 +108,11 @@ facts = [
     ("I > 0.3인 유전자 수", f"{m6['n_I_gt_0.3']}개", [S, ST]),
     ("I와 평균 발현량의 순위 상관", f"{m6['I_mean_expr_spearman']:.2f}", [S, ST, QA, DL]),
     ("상위 유전자 중 리보솜 유전자 수", f"{m6['bias_top_n_ribo']}개", [S, ST, QA, DL]),
+    ("발현 구간 안에서의 상관 중앙값", f"{m6['within_bin_spearman_abs_median']:.2f}", [S, QA, DL]),
+    ("상위 유전자의 대조군 대비 백분위 중앙값", f"{m6['matched_pct_top_median']:.1%}", [S, QA, DL]),
+    ("리보솜 유전자의 대조군 대비 I 차이", f"{m6['ribo_vs_matched_median']:+.2f}", [QA, DL]),
+    ("발현량 보정 상위 목록의 리보솜 유전자 수", f"{m6['matched_top_n_ribo']}개", [S, QA, DL]),
+    ("원래 상위와 보정 상위의 겹침", f"{m6['matched_top_overlap_raw']}개", [S, QA, DL]),
     ("HVG와 SVG의 겹침", f"{m6['svg_hvg_overlap_top']}개", [ST, QA]),
     ("위치를 섞기 전 상위 유전자의 평균 I", f"{m6['shuffle_real_mean']:.3f}", [S, ST, QA]),
     ("MAD 기준 탈락 spot 수", f"{ma['outliers']['n_mad_low_fail']}개", [S, DL]),
@@ -131,7 +153,10 @@ for c in must_fail:
 for c in must_pending:
     lines.append(f"- **{c['id']} {c['name']} (필수 미실행)**: {c['observed']}")
 for c in ref_fail:
-    lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.")
+    if c.get("note"):
+        lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: {c['note']}")
+    else:
+        lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.")
 lines.append("")
 (OUT / "validation_report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 save_metrics("validation", {"checks": checks, "n_must_fail": len(must_fail), "n_must_pending": len(must_pending), "n_reference_fail": len(ref_fail)})
