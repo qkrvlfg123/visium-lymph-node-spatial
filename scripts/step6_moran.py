@@ -9,7 +9,7 @@
     국소 신호(케모카인 등)를 반영함. 클러스터를 미리 정하지 않고도 찾을 수 있음.
 점검: 공식 직접 계산과의 일치, 위치 셔플 음성 대조, 순열 검정, 발현량에 따른 편향.
 """
-from common import CFG, DATA, FIG, OUT, SEED, plt, save_metrics, set_seed, sha256_text
+from common import CFG, DATA, FIG, OUT, SEED, moran_manual, plt, save_metrics, set_seed, sha256_text
 
 import numpy as np
 import pandas as pd
@@ -62,11 +62,6 @@ print(f"I가 0에 가장 가까운 {n_pg}개 중 순열 p < {ALPHA} 비율: {nul
 A = adata.obsp["spatial_connectivities"].tocsr().astype(float)
 deg = np.asarray(A.sum(axis=1)).ravel()
 W = A.multiply(1 / np.maximum(deg, 1)[:, None]).tocsr()
-
-
-def moran_manual(x, w):
-    z = x - x.mean()
-    return float((len(x) / w.sum()) * (z @ (w @ z)) / (z @ z))
 
 
 manual = {}

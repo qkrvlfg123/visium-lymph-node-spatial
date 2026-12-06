@@ -56,8 +56,22 @@ def sha256_text(text):
 
 
 def code_fingerprint():
-    """설정 파일과 분석 스크립트 전체의 지문. 재현성 비교 결과가 지금의 코드로 얻은 것임을 확인하는 데 씀."""
-    files = [ROOT / "config.toml", ROOT / "run_all.py", *sorted((ROOT / "scripts").glob("*.py"))]
+    """**결과를 만드는 코드**의 지문. 재현성 비교 결과가 지금의 코드로 얻은 것임을 확인하는 데 씀.
+
+    덮는 범위: config.toml, run_all.py, scripts/common.py, scripts/step*.py.
+    즉 `run_all.py` 의 STEPS 가 돌리는 것과 그들이 공유하는 모듈까지다.
+
+    `scripts/*.py` 전체를 덮던 것을 2026-12-06 에 여기로 좁혔다. validate.py 는 결과를
+    읽어 보고만 하므로 고쳐도 결과가 바뀌지 않는데, 지문에 들어 있어서 **미달 항목에
+    설명을 한 줄 적을 때마다 V15 가 미실행으로 떨어졌다.** 분석 도구(stability_sweep.py)를
+    더하는 것도 같았다. 재현성과 무관한 변경이 재현성 검사를 깨는 것은 검사가 과하게
+    넓은 것이고, 그 때문에 설명을 적기를 미루게 된다.
+
+    좁힌 만큼 덮지 않는 것: validate.py 와 scripts/ 안의 분석 도구. 이들이 바뀌어도 V15 는
+    통과로 남는다. 결과 파일 자체는 여전히 2회 실행으로 바이트 단위 비교한다.
+    """
+    files = [ROOT / "config.toml", ROOT / "run_all.py", ROOT / "scripts" / "common.py",
+             *sorted((ROOT / "scripts").glob("step*.py"))]
     h = hashlib.sha256()
     for f in files:
         h.update(f.name.encode("utf-8"))
@@ -90,6 +104,21 @@ def save_metrics(step, metrics):
 
 def load_metrics(step):
     return json.loads((METRICS / f"{step}.json").read_text(encoding="utf-8"))
+
+
+def moran_manual(x, w):
+    """Moran's I를 식 그대로 계산함.
+
+        I = (N / sum_ij w_ij) * sum_ij w_ij (x_i - m)(x_j - m) / sum_i (x_i - m)^2
+
+    squidpy 결과와 맞춰 보는 대조용임. w는 희소행렬이어도 되고 밀집행렬이어도 됨.
+    squidpy는 가중치를 행 정규화하므로(각 spot의 이웃 가중치 합이 1) 같은 w를 넣어야
+    같은 값이 나옴. 행 정규화된 w는 sum이 N이 되어 앞의 (N / sum) 항이 1이 됨.
+
+    상수 벡터를 넣으면 분모가 0이라 nan이 나옴 — 호출하는 쪽에서 걸러야 함.
+    """
+    z = x - x.mean()
+    return float((len(x) / w.sum()) * (z @ (w @ z)) / (z @ z))
 
 
 def mad_bounds(x, k):

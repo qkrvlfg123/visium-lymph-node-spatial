@@ -21,5 +21,11 @@ jobs:
           cache: pip
       - name: 검증에 필요한 의존성만 설치
         run: pip install numpy==2.5.5 matplotlib==3.11.2
+      - name: 유닛 테스트 (직접 구현한 통계 함수)
+        run: python tests/test_stats.py
+
+      - name: 유닛 테스트의 역방향 시험
+        run: python tests/test_stats.py --reverse
+
       - name: 검증 도구 역방향 시험
         run: python validate_selftest.py

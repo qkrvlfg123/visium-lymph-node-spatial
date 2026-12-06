@@ -48,9 +48,39 @@ ev = CFG["cluster_label_evidence"]
 missing_ev = [c for c, genes in ev.items() if not set(genes) & set(m4["top_markers"].get(c, []))]
 add("V07b", "필수", "클러스터 이름표의 근거", f"이름을 붙인 클러스터마다 근거 유전자가 대표 유전자 {m4['params']['n_top_markers']}개 안에 1개 이상 있음",
     "모두 있음" if not missing_ev else f"근거 없는 클러스터: {missing_ev}", m5["labels_applied"] and not missing_ev)
+_same_k_seed = [v for k, v in m4["seed_ari"].items()
+                if m4["seed_n_clusters"][k] == m4["n_clusters"]]
+_same_k_mean = sum(_same_k_seed) / len(_same_k_seed) if _same_k_seed else float("nan")
+_res_k = m4["resolution_n_clusters"]
 add("V08", "참고", "난수 시드 안정성", f"시드를 바꾼 결과와의 평균 ARI {V['min_seed_ari_mean']} 이상",
-    f"평균 {m4['seed_ari_mean']:.3f} (최소 {m4['seed_ari_min']:.3f})", m4["seed_ari_mean"] >= V["min_seed_ari_mean"])
-add("V09", "참고", "PC 개수 민감도", f"PC 개수를 바꾼 결과와의 최소 ARI {V['min_pcs_ari_min']} 이상", f"최소 {m4['pcs_ari_min']:.3f}", m4["pcs_ari_min"] >= V["min_pcs_ari_min"])
+    f"평균 {m4['seed_ari_mean']:.3f} (최소 {m4['seed_ari_min']:.3f})", m4["seed_ari_mean"] >= V["min_seed_ari_mean"],
+    note=(f"관측값 평균 {m4['seed_ari_mean']:.3f} (최소 {m4['seed_ari_min']:.3f}). 기준을 바꾸지 않고 "
+          f"원인을 나눠 쟀다. **클러스터 개수가 달라져서 생긴 것이 아니다** — 기준과 같은 "
+          f"{m4['n_clusters']}개가 나온 시드 {len(_same_k_seed)}개만 봐도 평균 {_same_k_mean:.3f} 로 "
+          f"여전히 미달이다. 움직이는 것은 개수가 아니라 **경계 spot 의 소속**이다. "
+          f"해상도를 바꾸면 클러스터 수가 {_res_k['0.3']} → {_res_k['1.5']}개로 매끄럽게 "
+          f"변한다({', '.join(f'{k}→{v}' for k, v in _res_k.items())}) — 끊어진 구역이 아니라 "
+          f"이어진 기울기를 자르고 있다는 뜻이다. 림프절은 배중심에서 외투층, T세포 구역으로 "
+          f"발현이 이어지므로 '정확히 몇 개'라는 답이 없다. 합의 클러스터링(여러 시드를 평균)을 "
+          f"쓰면 이 기준은 통과하지만, 그때 V08 은 **스스로 평균한 것의 안정성**을 재게 되어 "
+          f"묻던 질문이 사라진다. 해상도를 바꿔 통과시킬 수 있는지도 7가지로 전수 확인했다"
+          f"(`scripts/stability_sweep.py`, `results/stability_sweep.json`) — 해상도 0.6(8개)만 "
+          f"V08 을 넘고(0.827) 그때도 V09 는 0.688 로 미달이다. 거칠게 자르면 안정해진다는 것도 "
+          f"사실이 아니었다(해상도 0.2 에서 V08 0.759, V09 0.461). 0.6 을 고를 독립적인 이유가 "
+          f"없어 옮기지 않았다 — 검사를 통과시키려고 분석 설정을 옮기는 것은 기준값을 내리는 것과 "
+          f"같다. 그래서 미달로 남긴다. `docs/decision_log.md`와 `SUMMARY.md`에 기록한다."))
+_same_k_pcs = {k: v for k, v in m4["pcs_ari"].items()
+               if m4["pcs_n_clusters"][k] == m4["n_clusters"]}
+add("V09", "참고", "PC 개수 민감도", f"PC 개수를 바꾼 결과와의 최소 ARI {V['min_pcs_ari_min']} 이상",
+    f"최소 {m4['pcs_ari_min']:.3f}", m4["pcs_ari_min"] >= V["min_pcs_ari_min"],
+    note=(f"관측값 최소 {m4['pcs_ari_min']:.3f}. PC 개수를 바꾸면 클러스터 수부터 달라진다"
+          f"({', '.join(f'PC {k}→{v}개' for k, v in m4['pcs_n_clusters'].items())}; "
+          f"기준은 PC {m4['params']['n_pcs']}개에서 {m4['n_clusters']}개). 개수가 다르면 ARI 는 "
+          f"1 이 될 수 없으므로 그만큼은 기준 자체가 닿기 어렵다. 다만 그것만이 원인은 아니다 — "
+          f"기준과 같은 개수가 나온 "
+          f"{', '.join(f'PC {k}개의 ARI {v:.3f}' for k, v in _same_k_pcs.items()) or '경우가 없고'}"
+          f" 로 역시 미달이다. V08 과 같은 성질이고, 같은 이유로 미달로 남긴다. "
+          f"`docs/decision_log.md`와 `SUMMARY.md`에 기록한다."))
 add("V10", "필수", "Moran's I 계산 정확성", f"공식 직접 계산과 squidpy 값의 차이 {V['moran_manual_abs_tol']:g} 미만", f"최대 차이 {m6['manual_max_abs_diff']:.1e}", m6["manual_max_abs_diff"] < V["moran_manual_abs_tol"])
 add("V11", "필수", "위치 셔플 음성 대조", f"위치를 섞은 뒤 I 절댓값의 최대값 {V['max_shuffled_abs_I']} 미만", f"최대 {m6['shuffle_max_abs']:.4f} (실제 평균 {m6['shuffle_real_mean']:.3f})", m6["shuffle_max_abs"] < V["max_shuffled_abs_I"])
 add("V12", "필수", "순열 검정", f"상위 유전자 중 p < {ALPHA}인 비율 {V['min_top_perm_sig_frac']:.0%} 이상, I가 0에 가까운 유전자 중에서는 {V['max_null_perm_sig_frac']:.0%} 이하",
@@ -59,9 +89,14 @@ add("V13", "참고", "Moran's I의 발현량 편향", f"I와 평균 발현량의
     f"{m6['I_mean_expr_spearman']:.3f} (상위 {m6['n_bias_top']}개 중 리보솜 {m6['bias_top_n_ribo']}개)",
     m6["I_mean_expr_spearman"] < V["max_I_mean_expr_spearman"],
     note=(f"관측값 {m6['I_mean_expr_spearman']:.3f}. 기준을 바꾸지 않고 원인을 나눠 쟀다(step6 점검 5). "
-          f"상관의 거의 전부는 **검출 바닥** 때문이다 — 발현 {m6['n_bias_top'] and CFG['moran']['n_matched_bins']}분위 "
-          f"안에서의 |상관| 중앙값은 {m6['within_bin_spearman_abs_median']:.3f} 로, 상관은 구간을 가로질러 생긴다. "
-          f"발현량이 낮은 유전자는 잡음에 묻혀 I 가 0 으로 눌린다. "
+          f"발현 {CFG['moran']['n_matched_bins']}분위 안에서의 |상관| 중앙값은 "
+          f"{m6['within_bin_spearman_abs_median']:.3f} 로, 상관은 분위 안이 아니라 **분위 사이**에서 생긴다 — "
+          f"분위별 I 중앙값이 -0.003 에서 0.050 까지 단조로 오른다. "
+          f"처음에는 이것을 '검출 바닥 탓'으로 적었으나, 재어 보니 틀렸다. "
+          f"발현량 바닥을 올려도 상관이 사라지지 않고 **더 세진다** — "
+          f"바닥 0(전체 19,812개) 0.567, 바닥 1.0(1,453개) 0.592, 바닥 2.0(278개) 0.729. "
+          f"전 구간에 걸친 완만한 추세이고, 낮은 쪽을 잘라 없앨 수 있는 것이 아니다. "
+          f"count 가 많은 유전자가 공간 구조를 덜 잡음 속에 보여 주는 측정 성질로 보인다. "
           f"다만 상위 목록이 발현량으로 만들어진 것은 아니다(V13b). "
           f"순위 자체는 거칠다 — 발현량을 보정하면 상위 {m6['n_bias_top']}개 중 "
           f"{m6['matched_top_overlap_raw']}개만 남는다(V13c, `results/moran_expr_matched.csv`). "
