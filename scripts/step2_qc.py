@@ -1,12 +1,12 @@
 """2단계: 품질관리(QC).
 
 하는 일: spot마다 (1) 총 count, (2) 검출 유전자 수, (3) 미토콘드리아 유전자 비율을 계산하고,
-        config.toml의 고정 기준에 미달하는 spot과 거의 검출되지 않은 유전자를 제거함.
-필요한 이유: 조직이 얇게 덮였거나 찢어진 자리의 spot은 mRNA가 거의 안 잡혀 숫자가 불안정함.
-            그대로 두면 뒤의 클러스터링에서 "품질이 나쁜 spot끼리" 한 무리가 되어 생물학적 해석을 흐림.
-생물학적 의미: 미토콘드리아 비율이 높으면 세포가 손상돼 세포질 mRNA가 빠져나간 신호일 수 있음.
+        config.toml의 고정 기준에 미달하는 spot과 거의 검출되지 않은 유전자를 제거한다.
+필요한 이유: 조직이 얇게 덮였거나 찢어진 자리의 spot은 mRNA가 거의 안 잡혀 숫자가 불안정하다.
+            그대로 두면 뒤의 클러스터링에서 "품질이 나쁜 spot끼리" 한 무리가 되어 생물학적 해석을 흐린다.
+생물학적 의미: 미토콘드리아 비율이 높으면 세포가 손상돼 세포질 mRNA가 빠져나간 신호일 수 있다.
     단, 공간 데이터에서 count가 낮거나 높은 것은 품질뿐 아니라 "그 자리의 세포 밀도"도 반영하므로
-    단일세포 분석보다 느슨한 기준을 쓰고, 조직 위 위치를 같이 보고 판단함.
+    단일세포 분석보다 느슨한 기준을 쓰고, 조직 위 위치를 같이 보고 판단한다.
 """
 from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, plt, save_metrics, set_seed
 
@@ -19,7 +19,7 @@ MIN_COUNTS, MIN_GENES, MAX_MT, MIN_SPOTS = Q["min_counts"], Q["min_genes"], Q["m
 
 adata = sc.read_h5ad(DATA / "step1_raw.h5ad")
 
-# 사람 미토콘드리아 유전자는 이름이 "MT-"로 시작함 (13개)
+# 사람 미토콘드리아 유전자는 이름이 "MT-"로 시작한다 (13개)
 adata.var["mt"] = adata.var_names.str.startswith("MT-")
 sc.pp.calculate_qc_metrics(adata, qc_vars=["mt"], inplace=True, percent_top=None, log1p=False)
 

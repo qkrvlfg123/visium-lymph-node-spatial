@@ -5,11 +5,11 @@
 왜 따로 두는가
 --------------
 저장소의 다른 검사(`validate.py`, `validate_selftest.py`)는 **분석 결과**가 기준을
-넘는지 봄. 그건 데이터가 있어야 돌고, 식이 틀렸을 때 어느 함수가 틀렸는지 가리켜
-주지 않음. 이 파일은 데이터 없이 **함수 단위**로 봄.
+넘는지 본다. 그건 데이터가 있어야 돌고, 식이 틀렸을 때 어느 함수가 틀렸는지 가리켜
+주지 않는다. 이 파일은 데이터 없이 **함수 단위**로 본다.
 
-Moran's I는 작은 격자에서 손으로 계산할 수 있음. 기대값을 구현에서 가져오면 아무것도
-검증하지 못하므로, 아래 값은 전부 식에 넣어 손으로 구한 것임(주석에 과정을 적어 둠).
+Moran's I는 작은 격자에서 손으로 계산할 수 있다. 기대값을 구현에서 가져오면 아무것도
+검증하지 못하므로, 아래 값은 전부 식에 넣어 손으로 구했다(주석에 과정을 적어 둠).
 
 실행
   python tests/test_stats.py
@@ -32,7 +32,7 @@ import common as K                      # noqa: E402
 
 
 def orig_fingerprint_of(root, mod):
-    """같은 파일 묶음을 같은 순서로 다시 해싱해 지문 계산이 결정적인지 봄."""
+    """같은 파일 묶음을 같은 순서로 다시 해싱해 지문 계산이 결정적인지 본다."""
     import hashlib
     files = [root / "config.toml", root / "run_all.py", root / "scripts" / "common.py",
              *sorted((root / "scripts").glob("step*.py"))]
@@ -86,7 +86,7 @@ class TestMoranHandComputed(unittest.TestCase):
         self.assertAlmostEqual(K.moran_manual(x, chain_w(4)), -1.0, places=12)
 
     def test_row_normalised_weight_drops_the_leading_factor(self):
-        """행 정규화하면 W.sum() = N 이라 (N / W.sum()) 항이 1이 됨."""
+        """행 정규화하면 W.sum() = N 이라 (N / W.sum()) 항이 1이 된다."""
         w = chain_w(6)
         self.assertAlmostEqual(w.sum(), 6.0, places=12)
         x = np.array([3.0, 1.0, 4.0, 1.0, 5.0, 9.0])
@@ -129,7 +129,7 @@ class TestMoranProperties(unittest.TestCase):
         """분모가 0임. 조용히 0을 돌려주면 상수 유전자가 'I = 0' 으로 섞여 들어감."""
         with np.errstate(invalid="ignore", divide="ignore"):
             out = K.moran_manual(np.full(6, 4.0), chain_w(6))
-        self.assertTrue(np.isnan(out), f"상수 벡터에서 {out} 이 나옴")
+        self.assertTrue(np.isnan(out), f"상수 벡터에서 {out} 이 나왔다")
 
     def test_permuting_values_changes_the_result(self):
         """위치를 섞으면 값이 바뀌어야 함 — 음성 대조(점검 2)가 성립하는 근거."""
@@ -197,14 +197,14 @@ class TestSeedAndFingerprint(unittest.TestCase):
         int(f1, 16)
 
     def test_code_fingerprint_covers_result_producing_code_only(self):
-        """결과를 만드는 코드가 바뀌면 지문이 바뀌고, 보고만 하는 코드는 안 바꿔야 함.
+        """결과를 만드는 코드가 바뀌면 지문이 바뀌고, 보고만 하는 코드는 안 바꿔야 한다.
 
         validate.py 를 고칠 때마다 V15 가 미실행으로 떨어지던 것을 2026-12-06 에
         고침(scripts/*.py 전체 → common.py + step*.py). 범위가 되돌아가면 이 검사가
         어긋남.
 
-        저장소 파일을 직접 고치지 않고 **임시 폴더에 복사해** 거기서 시험함. 검사가
-        중간에 죽어도 저장소에 찌꺼기가 남지 않음.
+        저장소 파일을 직접 고치지 않고 **임시 폴더에 복사해** 거기서 시험한다. 검사가
+        중간에 죽어도 저장소에 찌꺼기가 남지 않는다.
         """
         import shutil
         import tempfile
@@ -228,7 +228,7 @@ class TestSeedAndFingerprint(unittest.TestCase):
                 K.ROOT = tmp
                 base = K.code_fingerprint()
                 self.assertEqual(base, orig_fingerprint_of(tmp, K),
-                                 "임시 폴더 복사본의 지문이 재현되지 않음")
+                                 "임시 폴더 복사본의 지문이 재현되지 않았다")
                 for rel, should_change in ([(r, True) for r in covered]
                                            + [(r, False) for r in uncovered]):
                     f = tmp / rel
@@ -241,7 +241,7 @@ class TestSeedAndFingerprint(unittest.TestCase):
                     self.assertEqual(changed, should_change,
                                      f"{rel}: 지문 변경={changed}, 기대={should_change}")
                     self.assertEqual(K.code_fingerprint(), base,
-                                     f"{rel} 복원 뒤 지문이 돌아오지 않음")
+                                     f"{rel} 복원 뒤 지문이 돌아오지 않았다")
             finally:
                 K.ROOT = orig_root
         # 저장소 쪽 지문은 손대지 않았으므로 그대로여야 함
@@ -268,7 +268,7 @@ def reverse_check():
     print("반대 방향 시험 — 일부러 틀리게 바꾸면 검사가 FAIL 을 내야 함")
     print()
     if not run_quiet():
-        print("FAIL  바꾸지 않은 상태에서 이미 실패함")
+        print("FAIL  바꾸지 않은 상태에서 이미 실패했다")
         return 1
     print("  바꾸지 않은 상태: 통과")
 
@@ -310,7 +310,7 @@ def reverse_check():
     print()
     print(f"변경 {len(cases)}건 중 {caught}건 탐지")
     if missed:
-        print("FAIL  놓친 변경이 있음 — 그만큼은 이 검사가 보장하지 않음:")
+        print("FAIL  놓친 변경이 있다 — 그만큼은 이 검사가 보장하지 않는다:")
         for m in missed:
             print(f"  - {m}")
         return 1

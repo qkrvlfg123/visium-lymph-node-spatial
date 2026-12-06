@@ -1,10 +1,10 @@
-"""전체 실행: 1단계부터 검증까지 한 번에 돌림.
+"""전체 실행: 1단계부터 검증까지 한 번에 돌린다.
 
 사용법:
     python run_all.py            전체 1회 실행 후 검증
     python run_all.py --repro    전체 2회 실행해 두 결과를 비교한 뒤 검증 (재현성, V15)
 
-규칙: 어느 단계든 실패하면 즉시 멈춤. 실행 환경과 설정 파일의 지문은 results/run_manifest.json에 기록함.
+규칙: 어느 단계든 실패하면 즉시 멈춘다. 실행 환경과 설정 파일의 지문은 results/run_manifest.json에 기록한다.
 """
 import hashlib
 import json
@@ -34,7 +34,7 @@ def run_steps():
         print(f"\n########## {step} ##########", flush=True)
         r = subprocess.run([sys.executable, str(ROOT / "scripts" / f"{step}.py")], cwd=ROOT, env=env)
         if r.returncode != 0:
-            sys.exit(f"{step} 실패 (종료 코드 {r.returncode}). 이후 단계를 실행하지 않음.")
+            sys.exit(f"{step} 실패 (종료 코드 {r.returncode}). 이후 단계를 실행하지 않는다.")
 
 
 def snapshot(dst):
@@ -72,7 +72,7 @@ def compare(first):
     m6 = json.loads((OUT / "metrics" / "step6_moran.json").read_text(encoding="utf-8"))
     result = {
         "n_runs": 2,
-        # 이 비교의 대상인 코드와 결과의 지문을 남김. 검증(V15)이 지금의 코드·결과와 대조함
+        # 이 비교의 대상인 코드와 결과의 지문을 남긴다. 검증(V15)이 지금의 코드·결과와 대조한다
         "code_fingerprint": code_fingerprint(),
         "cluster_labels_sha256": m4["cluster_labels_sha256"],
         "moran_I_sha256": m6["moran_I_sha256"],

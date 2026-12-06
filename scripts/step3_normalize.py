@@ -2,12 +2,12 @@
 
 하는 일: (1) spot마다 총 count가 같아지도록 비율을 맞추고(정규화), (2) log(1 + x)를 씌움(로그 변환).
 필요한 이유: (1) spot마다 잡힌 mRNA 총량이 다름. 총량 차이를 그대로 두면
-                "많이 잡힌 spot"이 모든 유전자에서 높게 나와, 유전자 구성의 차이를 볼 수 없음.
-            (2) count는 소수의 유전자가 극단적으로 큰 값을 가짐. 로그를 씌우면 큰 값의 영향이 줄어
-                뒤의 PCA, 클러스터링이 몇몇 고발현 유전자에 끌려가지 않음.
-생물학적 의미: "이 spot에서 전체 mRNA 중 이 유전자가 차지하는 몫"을 비교하게 됨.
+                "많이 잡힌 spot"이 모든 유전자에서 높게 나와, 유전자 구성의 차이를 볼 수 없다.
+            (2) count는 소수의 유전자가 극단적으로 큰 값을 가진다. 로그를 씌우면 큰 값의 영향이 줄어
+                뒤의 PCA, 클러스터링이 몇몇 고발현 유전자에 끌려가지 않는다.
+생물학적 의미: "이 spot에서 전체 mRNA 중 이 유전자가 차지하는 몫"을 비교하게 된다.
 한계: 공간 데이터에서 총 count는 세포 밀도라는 실제 정보도 담고 있는데, 정규화는 그것까지 지움.
-      그래서 원본 count는 layers['counts']에 따로 보관함.
+      그래서 원본 count는 layers['counts']에 따로 보관한다.
 """
 from common import DATA, DPI, FIG, plt, save_metrics, set_seed
 
@@ -23,12 +23,12 @@ raw_total = np.asarray(raw.sum(axis=1)).ravel()
 raw_mean = np.asarray(raw.mean(axis=0)).ravel()
 raw_var = np.asarray(raw.multiply(raw).mean(axis=0)).ravel() - raw_mean**2
 
-# (1) 정규화: 각 spot의 count를 그 spot의 총합으로 나눈 뒤, 전체 spot 총합의 중앙값을 곱함
+# (1) 정규화: 각 spot의 count를 그 spot의 총합으로 나눈 뒤, 전체 spot 총합의 중앙값을 곱한다
 target = float(np.median(raw_total))
 sc.pp.normalize_total(adata, target_sum=target)
 norm_total = np.asarray(adata.X.sum(axis=1)).ravel()
 
-# (2) 로그 변환: log(1 + x). 1을 더하는 이유는 0에 로그를 씌울 수 없어서임
+# (2) 로그 변환: log(1 + x). 1을 더하는 이유는 0에 로그를 씌울 수 없기 때문
 sc.pp.log1p(adata)
 log_mean = np.asarray(adata.X.mean(axis=0)).ravel()
 log_var = np.asarray(adata.X.multiply(adata.X).mean(axis=0)).ravel() - log_mean**2

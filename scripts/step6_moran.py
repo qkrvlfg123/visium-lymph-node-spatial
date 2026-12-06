@@ -1,12 +1,12 @@
 """6단계: 공간변이유전자(SVG) 찾기 - Moran's I.
 
 하는 일: 유전자마다 "옆 spot끼리 발현이 비슷한 정도"를 숫자 하나(Moran's I)로 잼.
-    I가 1에 가까우면 높은 곳은 높은 곳끼리, 낮은 곳은 낮은 곳끼리 뭉쳐 있음(공간 패턴 있음).
-    I가 0 근처면 위치와 무관하게 흩어져 있음. 음수면 바둑판처럼 엇갈림(실제로는 드묾).
-필요한 이유: 4단계의 HVG는 "spot마다 값이 얼마나 다른지"만 봄. 좌표를 섞어도 HVG는 그대로임.
-    Moran's I는 좌표를 써야만 계산되므로, 위치 정보가 있는 공간전사체에서만 할 수 있는 분석임.
+    I가 1에 가까우면 높은 곳은 높은 곳끼리, 낮은 곳은 낮은 곳끼리 뭉쳐 있다(공간 패턴 있음).
+    I가 0 근처면 위치와 무관하게 흩어져 있다. 음수면 바둑판처럼 엇갈린다(실제로는 드물다).
+필요한 이유: 4단계의 HVG는 "spot마다 값이 얼마나 다른지"만 본다. 좌표를 섞어도 HVG는 그대로다.
+    Moran's I는 좌표를 써야만 계산되므로, 위치 정보가 있는 공간전사체에서만 할 수 있는 분석.
 생물학적 의미: 공간적으로 뭉쳐 발현하는 유전자는 조직 구조(여포, 혈관, 림프동 등)나
-    국소 신호(케모카인 등)를 반영함. 클러스터를 미리 정하지 않고도 찾을 수 있음.
+    국소 신호(케모카인 등)를 반영한다. 클러스터를 미리 정하지 않고도 찾을 수 있다.
 점검: 공식 직접 계산과의 일치, 위치 셔플 음성 대조, 순열 검정, 발현량에 따른 편향.
 """
 from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, OUT, SEED, moran_manual, plt, save_metrics, set_seed, sha256_text
@@ -23,12 +23,12 @@ ALPHA = CFG["stats"]["alpha"]
 N_NEIGHS = CFG["spatial"]["n_neighs"]
 adata = sc.read_h5ad(DATA / "step5_spatial.h5ad")
 
-# 공간 이웃 그래프: 벌집 격자에서 바로 맞닿은 spot(최대 6개)을 이웃으로 봄.
-# (4단계의 이웃 그래프는 "발현이 비슷한 spot", 여기는 "위치가 가까운 spot". 서로 다른 그래프임)
+# 공간 이웃 그래프: 벌집 격자에서 바로 맞닿은 spot(최대 6개)을 이웃으로 본다.
+# (4단계의 이웃 그래프는 "발현이 비슷한 spot", 여기는 "위치가 가까운 spot". 서로 다른 그래프)
 sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=N_NEIGHS, n_rings=CFG["spatial"]["n_rings"])
 
-# 전체 유전자에 대해 Moran's I 계산. p값은 정규분포 근사(해석적 계산)로 구함.
-# n_jobs=1: Windows에서 다중 프로세스로 돌리면 멈추는 것을 확인함.
+# 전체 유전자에 대해 Moran's I 계산. p값은 정규분포 근사(해석적 계산)로 구한다.
+# n_jobs=1: Windows에서 다중 프로세스로 돌리면 멈추는 것을 확인했다.
 sq.gr.spatial_autocorr(adata, mode="moran", genes=adata.var_names, n_perms=None, n_jobs=1, show_progress_bar=False)
 res = adata.uns["moranI"].copy()
 res["highly_variable"] = adata.var.loc[res.index, "highly_variable"].values
@@ -58,7 +58,7 @@ print(f"I가 0에 가장 가까운 {n_pg}개 중 순열 p < {ALPHA} 비율: {nul
 
 # --- 점검 1: Moran's I를 공식대로 직접 계산해 squidpy 값과 비교 ---
 # I = (N / W) * sum_ij w_ij (x_i - m)(x_j - m) / sum_i (x_i - m)^2
-# squidpy는 가중치를 행 정규화함(각 spot의 이웃 가중치 합이 1). 같은 조건으로 맞춰 비교함.
+# squidpy는 가중치를 행 정규화한다(각 spot의 이웃 가중치 합이 1). 같은 조건으로 맞춰 비교한다.
 A = adata.obsp["spatial_connectivities"].tocsr().astype(float)
 deg = np.asarray(A.sum(axis=1)).ravel()
 W = A.multiply(1 / np.maximum(deg, 1)[:, None]).tocsr()

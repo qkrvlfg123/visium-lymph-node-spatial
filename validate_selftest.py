@@ -173,7 +173,7 @@ def judge(tmp, cid):
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     if not out.exists():
         tail = [ln for ln in (proc.stderr or proc.stdout or "").splitlines() if ln.strip()]
-        print(f"  [오류] {cid}: 검증이 판정 파일을 남기지 못함 (exit {proc.returncode})"
+        print(f"  [오류] {cid}: 검증이 판정 파일을 남기지 못했다 (exit {proc.returncode})"
               + (f" — {tail[-1][:120]}" if tail else ""))
         return "오류"
     checks = json.loads(out.read_text(encoding="utf-8"))["checks"]

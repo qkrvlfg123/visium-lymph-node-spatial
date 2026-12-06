@@ -1,9 +1,9 @@
 """5단계: 공간 시각화.
 
-하는 일: 4단계에서 발현만으로 나눈 클러스터를 조직 사진 위 원래 자리에 색으로 칠함.
-필요한 이유: 4단계는 좌표를 전혀 쓰지 않았음. 그런데도 같은 클러스터의 spot이 조직 위에서 모여 있고
-    H&E에서 보이는 구조와 겹친다면, 클러스터가 잡음이 아니라 실제 조직 구역이라는 독립적인 근거가 됨.
-생물학적 의미: 림프절은 B세포 여포(안쪽에 배중심), T세포 구역, 형질세포가 모이는 수질, 림프동으로 구획돼 있음.
+하는 일: 4단계에서 발현만으로 나눈 클러스터를 조직 사진 위 원래 자리에 색으로 칠한다.
+필요한 이유: 4단계는 좌표를 전혀 쓰지 않았다. 그런데도 같은 클러스터의 spot이 조직 위에서 모여 있고
+    H&E에서 보이는 구조와 겹친다면, 클러스터가 잡음이 아니라 실제 조직 구역이라는 독립적인 근거가 된다.
+생물학적 의미: 림프절은 B세포 여포(안쪽에 배중심), T세포 구역, 형질세포가 모이는 수질, 림프동으로 구획돼 있다.
     클러스터에 붙인 이름은 대표 유전자를 보고 붙인 "추정"이며, 병리 판독으로 확인한 것이 아님.
 """
 from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, SEED, plt, save_metrics, set_seed
@@ -16,11 +16,11 @@ set_seed()
 adata = sc.read_h5ad(DATA / "step4_clustered.h5ad")
 cats = list(adata.obs.cluster.cat.categories)
 
-# 추정 이름은 config.toml에서 가져옴. 클러스터 구성이 config와 다르면 번호만 씀
+# 추정 이름은 config.toml에서 가져온다. 클러스터 구성이 config와 다르면 번호만 쓴다
 LABELS = CFG["cluster_labels"]
 labels_applied = set(cats) == set(LABELS)
 if not labels_applied:
-    print("경고: 클러스터 구성이 config의 이름표와 달라 번호만 사용함")
+    print("경고: 클러스터 구성이 config의 이름표와 달라 번호만 사용한다")
     LABELS = {c: c for c in cats}
 adata.obs["region"] = adata.obs.cluster.map(LABELS).astype("category")
 adata.obs["region"] = adata.obs.region.cat.reorder_categories([LABELS[c] for c in cats])
@@ -28,7 +28,7 @@ adata.uns["region_colors"] = adata.uns["cluster_colors"]
 
 # --- 점검: 클러스터의 공간적 뭉침 ---
 # 각 spot의 바로 옆 spot(벌집 격자에서 맞닿은 spot) 중 같은 클러스터인 비율을 세고,
-# 클러스터 라벨을 무작위로 섞었을 때의 비율과 비교함.
+# 클러스터 라벨을 무작위로 섞었을 때의 비율과 비교한다.
 N_NEIGHS = CFG["spatial"]["n_neighs"]
 sq.gr.spatial_neighbors(adata, coord_type="grid", n_neighs=N_NEIGHS, n_rings=CFG["spatial"]["n_rings"])
 A = adata.obsp["spatial_connectivities"].tocsr()

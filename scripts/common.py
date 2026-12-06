@@ -1,7 +1,7 @@
 """모든 단계가 공유하는 설정 로드, 경로, 시드, 지표 저장 함수.
 
-하는 일: config.toml을 읽어 기준값을 제공하고, 단계별 수치를 results/metrics/*.json에 저장함.
-필요한 이유: 기준값이 스크립트마다 흩어져 있으면 결과의 근거를 추적할 수 없음.
+하는 일: config.toml을 읽어 기준값을 제공하고, 단계별 수치를 results/metrics/*.json에 저장한다.
+필요한 이유: 기준값이 스크립트마다 흩어져 있으면 결과의 근거를 추적할 수 없다.
 """
 import hashlib
 import json
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "figures"
 OUT = ROOT / "results"
 METRICS = OUT / "metrics"
-# 데이터 폴더는 용량이 커서 환경 변수로 다른 위치를 지정할 수 있음 (기본값: 프로젝트 안 data/)
+# 데이터 폴더는 용량이 커서 환경 변수로 다른 위치를 지정할 수 있다 (기본값: 프로젝트 안 data/)
 DATA = Path(os.environ.get("VISIUM_DATA_DIR", ROOT / "data"))
 for d in (FIG, OUT, METRICS, DATA):
     d.mkdir(parents=True, exist_ok=True)
@@ -58,7 +58,7 @@ def sha256_text(text):
 
 
 def code_fingerprint():
-    """**결과를 만드는 코드**의 지문. 재현성 비교 결과가 지금의 코드로 얻은 것임을 확인하는 데 씀.
+    """**결과를 만드는 코드**의 지문. 재현성 비교 결과가 지금의 코드로 얻은 것임을 확인하는 데 쓴다.
 
     덮는 범위: config.toml, run_all.py, scripts/common.py, scripts/step*.py.
     즉 `run_all.py` 의 STEPS 가 돌리는 것과 그들이 공유하는 모듈까지.
@@ -66,18 +66,18 @@ def code_fingerprint():
     `scripts/*.py` 전체를 덮던 것을 2026-12-06 에 여기로 좁힘. validate.py 는 결과를
     읽어 보고만 하므로 고쳐도 결과가 바뀌지 않는데, 지문에 들어 있어서 **미달 항목에
     설명을 한 줄 적을 때마다 V15 가 미실행으로 떨어짐.** 분석 도구(stability_sweep.py)를
-    더하는 것도 같음. 재현성과 무관한 변경이 재현성 검사를 깨는 것은 검사가 과하게 넓은
-    탓이고, 그 때문에 설명을 적기를 미루게 됨.
+    더하는 것도 같다. 재현성과 무관한 변경이 재현성 검사를 깨는 것은 검사가 과하게 넓은
+    탓이고, 그 때문에 설명을 적기를 미루게 된다.
 
     좁힌 만큼 덮지 않는 것: validate.py 와 scripts/ 안의 분석 도구. 이들이 바뀌어도 V15 는
-    통과로 남음. 결과 파일 자체는 여전히 2회 실행으로 바이트 단위 비교함.
+    통과로 남는다. 결과 파일 자체는 여전히 2회 실행으로 바이트 단위 비교한다.
     """
     files = [ROOT / "config.toml", ROOT / "run_all.py", ROOT / "scripts" / "common.py",
              *sorted((ROOT / "scripts").glob("step*.py"))]
     h = hashlib.sha256()
     for f in files:
         h.update(f.name.encode("utf-8"))
-        h.update(f.read_bytes().replace(b"\r\n", b"\n"))  # 줄바꿈 방식 차이는 무시함
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))  # 줄바꿈 방식 차이는 무시한다
     return h.hexdigest()
 
 
@@ -98,7 +98,7 @@ def _clean(v):
 
 
 def save_metrics(step, metrics):
-    """단계별 수치를 JSON으로 저장. 검증 스크립트와 문서가 이 값을 근거로 씀."""
+    """단계별 수치를 JSON으로 저장. 검증 스크립트와 문서가 이 값을 근거로 쓴다."""
     path = METRICS / f"{step}.json"
     path.write_text(json.dumps(_clean(metrics), ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"지표 저장: {path.relative_to(ROOT)}")
@@ -109,15 +109,15 @@ def load_metrics(step):
 
 
 def moran_manual(x, w):
-    """Moran's I를 식 그대로 계산함.
+    """Moran's I를 식 그대로 계산한다.
 
         I = (N / sum_ij w_ij) * sum_ij w_ij (x_i - m)(x_j - m) / sum_i (x_i - m)^2
 
-    squidpy 결과와 맞춰 보는 대조용임. w는 희소행렬이어도 되고 밀집행렬이어도 됨.
+    squidpy 결과와 맞춰 보는 대조용으로 쓴다. w는 희소행렬이어도 되고 밀집행렬이어도 된다.
     squidpy는 가중치를 행 정규화하므로(각 spot의 이웃 가중치 합이 1) 같은 w를 넣어야
-    같은 값이 나옴. 행 정규화된 w는 sum이 N이 되어 앞의 (N / sum) 항이 1이 됨.
+    같은 값이 나온다. 행 정규화된 w는 sum이 N이 되어 앞의 (N / sum) 항이 1이 된다.
 
-    상수 벡터를 넣으면 분모가 0이라 nan이 나옴 — 호출하는 쪽에서 걸러야 함.
+    상수 벡터를 넣으면 분모가 0이라 nan이 나온다 — 호출하는 쪽에서 걸러야 한다.
     """
     z = x - x.mean()
     return float((len(x) / w.sum()) * (z @ (w @ z)) / (z @ z))
