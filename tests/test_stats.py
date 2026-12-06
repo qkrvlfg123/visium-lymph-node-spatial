@@ -31,6 +31,18 @@ import numpy as np                      # noqa: E402
 import common as K                      # noqa: E402
 
 
+def orig_fingerprint_of(root, mod):
+    """같은 파일 묶음을 같은 순서로 다시 해싱해 지문 계산이 결정적인지 봄."""
+    import hashlib
+    files = [root / "config.toml", root / "run_all.py", root / "scripts" / "common.py",
+             *sorted((root / "scripts").glob("step*.py"))]
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.name.encode("utf-8"))
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()
+
+
 def chain_w(n):
     """n개 노드를 한 줄로 이은 뒤 행 정규화한 가중치 행렬."""
     A = np.zeros((n, n))
@@ -188,26 +200,52 @@ class TestSeedAndFingerprint(unittest.TestCase):
         """결과를 만드는 코드가 바뀌면 지문이 바뀌고, 보고만 하는 코드는 안 바꿔야 함.
 
         validate.py 를 고칠 때마다 V15 가 미실행으로 떨어지던 것을 2026-12-06 에
-        고쳤다(scripts/*.py 전체 → common.py + step*.py). 범위가 되돌아가면 이 검사가
-        어긋난다.
+        고침(scripts/*.py 전체 → common.py + step*.py). 범위가 되돌아가면 이 검사가
+        어긋남.
+
+        저장소 파일을 직접 고치지 않고 **임시 폴더에 복사해** 거기서 시험함. 검사가
+        중간에 죽어도 저장소에 찌꺼기가 남지 않음.
         """
-        base = K.code_fingerprint()
-        cases = [("scripts/step4_cluster.py", True), ("config.toml", True),
-                 ("scripts/common.py", True), ("run_all.py", True),
-                 ("scripts/validate.py", False), ("scripts/stability_sweep.py", False)]
-        for rel, should_change in cases:
-            f = ROOT / rel
-            if not f.exists():
-                continue
-            raw = f.read_bytes()
+        import shutil
+        import tempfile
+
+        covered = ["config.toml", "run_all.py", "scripts/common.py"]
+        covered += [f"scripts/{f.name}" for f in sorted((ROOT / "scripts").glob("step*.py"))]
+        uncovered = ["scripts/validate.py", "scripts/stability_sweep.py"]
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            for rel in covered + uncovered:
+                src = ROOT / rel
+                if not src.exists():
+                    continue
+                dst = tmp / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+
+            orig_root = K.ROOT
             try:
-                f.write_bytes(raw + b"\n# fingerprint probe\n")
-                changed = K.code_fingerprint() != base
+                K.ROOT = tmp
+                base = K.code_fingerprint()
+                self.assertEqual(base, orig_fingerprint_of(tmp, K),
+                                 "임시 폴더 복사본의 지문이 재현되지 않음")
+                for rel, should_change in ([(r, True) for r in covered]
+                                           + [(r, False) for r in uncovered]):
+                    f = tmp / rel
+                    if not f.exists():
+                        continue
+                    raw = f.read_bytes()
+                    f.write_bytes(raw + b"# fingerprint probe\n")
+                    changed = K.code_fingerprint() != base
+                    f.write_bytes(raw)
+                    self.assertEqual(changed, should_change,
+                                     f"{rel}: 지문 변경={changed}, 기대={should_change}")
+                    self.assertEqual(K.code_fingerprint(), base,
+                                     f"{rel} 복원 뒤 지문이 돌아오지 않음")
             finally:
-                f.write_bytes(raw)
-            self.assertEqual(changed, should_change,
-                             f"{rel}: 지문 변경={changed}, 기대={should_change}")
-        self.assertEqual(K.code_fingerprint(), base, "probe 뒤 지문이 복원되지 않음")
+                K.ROOT = orig_root
+        # 저장소 쪽 지문은 손대지 않았으므로 그대로여야 함
+        self.assertEqual(len(K.code_fingerprint()), 64)
 
     def test_sha256_text_matches_the_standard(self):
         import hashlib
