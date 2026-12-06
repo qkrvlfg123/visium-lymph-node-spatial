@@ -9,7 +9,7 @@
     국소 신호(케모카인 등)를 반영함. 클러스터를 미리 정하지 않고도 찾을 수 있음.
 점검: 공식 직접 계산과의 일치, 위치 셔플 음성 대조, 순열 검정, 발현량에 따른 편향.
 """
-from common import CFG, DATA, FIG, OUT, SEED, moran_manual, plt, save_metrics, set_seed, sha256_text
+from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, OUT, SEED, moran_manual, plt, save_metrics, set_seed, sha256_text
 
 import numpy as np
 import pandas as pd
@@ -220,7 +220,7 @@ for ax, g in zip(axes.ravel(), show):
     ax.set_xlabel("")
     ax.set_ylabel("")
 fig.tight_layout()
-fig.savefig(FIG / "06_top_svg_spatial.png", dpi=130)
+fig.savefig(FIG / "06_top_svg_spatial.png", dpi=DPI_SPATIAL)
 
 # 그림 6-2: I 분포 / 실제 대 섞은 뒤 / HVG 변동성 대 Moran's I
 fig, axes = plt.subplots(1, 3, figsize=(18, 5))
@@ -234,7 +234,7 @@ d = adata.var.loc[res.index, "dispersions_norm"]
 axes[2].scatter(d, res.I, s=3, alpha=0.3, c=np.where(res.highly_variable, "#dd8452", "#8c8c8c"))
 axes[2].set(title="변동성(HVG 기준) 대 Moran's I (주황: HVG)", xlabel="정규화된 분산(dispersion)", ylabel="Moran's I")
 fig.tight_layout()
-fig.savefig(FIG / "06_moran_validation.png", dpi=150)
+fig.savefig(FIG / "06_moran_validation.png", dpi=DPI)
 
 # 그림 6-3: 발현량 편향의 원인 분해 (점검 5)
 fig, axes = plt.subplots(1, 3, figsize=(19, 5.4))
@@ -264,7 +264,7 @@ ax.set(xlabel="발현량 분위 (0=낮음)", ylabel="유전자 수", xticks=np.a
        title=f"보정하면 발현 분위에 고르게 퍼진다\n리보솜 {int(res.head(n_bias).index.str.startswith(('RPS','RPL')).sum())}개 → {adj_n_ribo}개 · 두 목록 겹침 {adj_overlap}개")
 ax.legend()
 fig.tight_layout()
-fig.savefig(FIG / "06_expr_matched.png", dpi=150)
+fig.savefig(FIG / "06_expr_matched.png", dpi=DPI)
 
 fingerprint = sha256_text(",".join(f"{g}:{i:.6f}" for g, i in sorted(res.I.items())))
 save_metrics("step6_moran", {

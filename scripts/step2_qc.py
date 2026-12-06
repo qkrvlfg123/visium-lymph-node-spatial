@@ -8,7 +8,7 @@
     단, 공간 데이터에서 count가 낮거나 높은 것은 품질뿐 아니라 "그 자리의 세포 밀도"도 반영하므로
     단일세포 분석보다 느슨한 기준을 쓰고, 조직 위 위치를 같이 보고 판단함.
 """
-from common import CFG, DATA, FIG, plt, save_metrics, set_seed
+from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, plt, save_metrics, set_seed
 
 import numpy as np
 import scanpy as sc
@@ -57,7 +57,7 @@ axes[3].axhline(MIN_GENES, color="red", ls="--")
 axes[3].set(title="총 count 대 유전자 수 (색: 미토콘드리아 %)", xlabel="total_counts", ylabel="n_genes_by_counts")
 fig.colorbar(s, ax=axes[3])
 fig.tight_layout()
-fig.savefig(FIG / "02_qc_distributions.png", dpi=150)
+fig.savefig(FIG / "02_qc_distributions.png", dpi=DPI)
 
 # 그림 2-2: 같은 지표를 조직 위에 얹어 보기 + 탈락 spot 위치
 obs["qc_label"] = np.where(obs.qc_pass, "통과", "탈락")
@@ -70,7 +70,7 @@ for ax in axes:
     ax.set_xlabel("")
     ax.set_ylabel("")
 fig.tight_layout()
-fig.savefig(FIG / "02_qc_spatial.png", dpi=150)
+fig.savefig(FIG / "02_qc_spatial.png", dpi=DPI_SPATIAL)
 
 # 거르기
 n_spots0, n_genes0 = adata.shape

@@ -31,6 +31,8 @@ for d in (FIG, OUT, METRICS, DATA):
 with open(ROOT / "config.toml", "rb") as fh:
     CFG = tomllib.load(fh)
 SEED = CFG["seed"]["value"]
+DPI = CFG["figure"]["dpi"]
+DPI_SPATIAL = CFG["figure"]["dpi_spatial"]   # spot 을 점으로 찍는 그림만 낮춤
 
 # 한글 제목 표시. 마이너스 기호가 없는 글꼴이라 DejaVu Sans를 보조 글꼴로 둠
 plt.rcParams["font.family"] = ["Malgun Gothic", "DejaVu Sans"]

@@ -7,7 +7,7 @@
 생물학적 의미: 림프절은 B세포 여포, T세포 구역, 배중심이 구역별로 나뉜 조직이라
               세포와 유전자의 위치를 보는 공간전사체 분석에 적합함.
 """
-from common import CFG, DATA, FIG, plt, save_metrics, set_seed, sha256_file
+from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, plt, save_metrics, set_seed, sha256_file
 
 import h5py
 import numpy as np
@@ -59,7 +59,7 @@ for ax in axes:
     ax.set_xlabel("")
     ax.set_ylabel("")
 fig.tight_layout()
-fig.savefig(FIG / "01_tissue_and_spots.png", dpi=150)
+fig.savefig(FIG / "01_tissue_and_spots.png", dpi=DPI_SPATIAL)
 del adata.obs["_spot"]
 
 save_metrics("step1_load", {

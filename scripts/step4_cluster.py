@@ -10,7 +10,7 @@
 생물학적 의미: Visium 클러스터는 "세포 유형"이 아니라 "비슷한 세포 조합을 가진 조직 구역"에 가까움.
 점검: 설정(해상도, 시드, PC 개수)을 바꿨을 때의 안정성, 클러스터와 측정량(총 count)의 관련성.
 """
-from common import CFG, DATA, FIG, OUT, SEED, plt, save_metrics, set_seed, sha256_text
+from common import CFG, DATA, DPI, FIG, OUT, SEED, plt, save_metrics, set_seed, sha256_text
 
 import numpy as np
 import pandas as pd
@@ -129,11 +129,11 @@ axes[0].set(title=f"PC별 설명 분산 (빨간 선: 사용한 {N_PCS}개)", xla
 sc.pl.umap(adata, color="cluster", ax=axes[1], show=False, title="UMAP: Leiden 클러스터", legend_loc="on data")
 sc.pl.umap(adata, color="total_counts", ax=axes[2], show=False, title="UMAP: 원본 총 count", cmap="viridis")
 fig.tight_layout()
-fig.savefig(FIG / "04_pca_umap.png", dpi=150)
+fig.savefig(FIG / "04_pca_umap.png", dpi=DPI)
 
 # 그림 4-2: 알려진 표지 유전자 dotplot
 sc.pl.dotplot(adata, known, groupby="cluster", standard_scale="var", show=False, figsize=(15, 5))
-plt.savefig(FIG / "04_marker_dotplot.png", dpi=150, bbox_inches="tight")
+plt.savefig(FIG / "04_marker_dotplot.png", dpi=DPI, bbox_inches="tight")
 
 labels = adata.obs.cluster.astype(str)
 labels.to_csv(OUT / "cluster_labels.csv", header=["cluster"], index_label="barcode")

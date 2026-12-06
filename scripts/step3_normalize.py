@@ -9,7 +9,7 @@
 한계: 공간 데이터에서 총 count는 세포 밀도라는 실제 정보도 담고 있는데, 정규화는 그것까지 지움.
       그래서 원본 count는 layers['counts']에 따로 보관함.
 """
-from common import DATA, FIG, plt, save_metrics, set_seed
+from common import DATA, DPI, FIG, plt, save_metrics, set_seed
 
 import numpy as np
 import scanpy as sc
@@ -63,7 +63,7 @@ axes[3].scatter(np.log10(log_mean), np.log10(log_var), s=2, alpha=0.3, color="#5
 axes[3].set(title="유전자별 평균 대 분산 (축은 10의 거듭제곱)", xlabel="log10(평균)", ylabel="log10(분산)")
 axes[3].legend(markerscale=5)
 fig.tight_layout()
-fig.savefig(FIG / "03_normalization.png", dpi=150)
+fig.savefig(FIG / "03_normalization.png", dpi=DPI)
 
 save_metrics("step3_normalize", {
     "target_sum": target,

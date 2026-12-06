@@ -6,7 +6,7 @@
 생물학적 의미: 림프절은 B세포 여포(안쪽에 배중심), T세포 구역, 형질세포가 모이는 수질, 림프동으로 구획돼 있음.
     클러스터에 붙인 이름은 대표 유전자를 보고 붙인 "추정"이며, 병리 판독으로 확인한 것이 아님.
 """
-from common import CFG, DATA, FIG, SEED, plt, save_metrics, set_seed
+from common import CFG, DATA, DPI, DPI_SPATIAL, FIG, SEED, plt, save_metrics, set_seed
 
 import numpy as np
 import scanpy as sc
@@ -63,7 +63,7 @@ for ax in axes[:2]:
     ax.set_xlabel("")
     ax.set_ylabel("")
 fig.tight_layout()
-fig.savefig(FIG / "05_spatial_clusters.png", dpi=150)
+fig.savefig(FIG / "05_spatial_clusters.png", dpi=DPI_SPATIAL)
 
 # 그림 5-2: 구역별 대표 유전자를 조직 위에
 genes = ["MS4A1", "CR2", "RGS13", "CD3E", "CCL19", "IGHG1", "LYVE1", "ISG15"]
@@ -75,7 +75,7 @@ for ax, g, t in zip(axes.ravel(), genes, titles):
     ax.set_xlabel("")
     ax.set_ylabel("")
 fig.tight_layout()
-fig.savefig(FIG / "05_marker_genes_spatial.png", dpi=130)
+fig.savefig(FIG / "05_marker_genes_spatial.png", dpi=DPI_SPATIAL)
 
 save_metrics("step5_spatial", {
     "labels_applied": labels_applied,
