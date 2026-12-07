@@ -48,7 +48,7 @@
 config.toml            결과에 영향을 주는 기준값 전부 (QC 기준, 클러스터 설정, 검증 문턱, 원본 파일 체크섬)
 run_all.py             전체 실행과 재현성 비교
 validate_selftest.py   검증 기준을 일부러 어긋나게 해 판정이 바뀌는지 확인
-tests/test_stats.py    직접 구현한 통계 함수의 유닛 테스트 18개 (데이터 없이 돈다)
+tests/test_stats.py    직접 구현한 통계 함수의 유닛 테스트 19개 (데이터 없이 돈다)
 scripts/
   common.py            설정 로드, 경로, 시드, 지표 저장
   step1_load.py        데이터 로드, 출처와 무결성 확인
@@ -58,12 +58,29 @@ scripts/
   step4_cluster.py     HVG, PCA, Leiden 클러스터링, UMAP, 안정성 점검
   step5_spatial.py     공간 시각화, 공간적 일관성 점검
   step6_moran.py       Moran's I, 직접 계산 대조, 음성 대조, 순열 검정, 발현량 맞춘 대조
+  check_doc_numbers.py 문서에 적은 숫자를 결과 파일·설정·재계산과 대조 (대조 46자리)
   validate.py          검증 기준 판정, 문서 수치와 지표 파일 대조
 results/
   metrics/*.json       단계별 수치 (문서와 검증의 근거)
   *.csv                클러스터 라벨, 대표 유전자, Moran's I 전체 결과, 발현량 보정 순위
 figures/               그림
 ```
+
+## 문서 수치 대조
+
+이 README 와 `SUMMARY.md` 의 숫자는 `results/metrics/*.json` 과 `config.toml` 의 값을 글로 옮겨 적은 것이다. 분석을 다시 돌리거나 기준값을 고치고 문서를 그대로 두면 두 곳이 어긋난 채 남는다.
+
+```bash
+.venv\Scripts\python.exe scripts/check_doc_numbers.py              # 46자리 대조
+.venv\Scripts\python.exe scripts/check_doc_numbers.py --selftest   # 역방향 시험 30가지
+```
+
+- 대조는 "그 숫자가 문서 어딘가에 있는지"가 아니라 **같은 자리를 뽑아** 실제 값과 견주는 방식이다. 한 수치가 두 문서에 적혀 있으면 둘 다 뽑아 서로 같은지도 본다.
+- 결과 파일에 지표로 없는 자리는 커밋된 CSV 에서 **다시 계산해** 견준다 — 발현량 10분위별 I 중앙값, 분위 안의 순위 상관, 발현량 바닥(1.0·2.0)을 올렸을 때의 상관.
+- 문서가 적은 "만약 이렇게 하면" 주장도 다시 센다 — "기준값을 0.60 으로 내리면 V08·V09·V13 이 셋 다 통과한다"가 실제로 그렇게 되는지 산출물로 확인한다.
+- 커밋된 산출물에 출처가 없어 대조할 수 없는 자리 3개는 `UNCHECKABLE` 에 **근거를 적어 선언**하고 통과로 세지 않는다. 가장 중요한 것은 **발현량 맞춘 백분위로 바꿨을 때의 상관 0.003** 이다 — `step6_moran.py` 가 전체 유전자로 계산하지만 지표로 저장하지 않고, CSV 에 담긴 상위 500개로 다시 재면 모집단이 달라 다른 값이 나온다. 파이프라인에 지표를 추가하면 대조할 수 있으나 코드를 바꾸면 재현성(V15)이 미실행이 되므로 그대로 뒀다.
+- 역방향 시험은 저장소를 임시 폴더에 복사해 한 군데씩 틀리게 바꾸고 **대조가 실패하는지** 확인한다. 30가지 중 28가지가 잡히고, 잡히지 않는 2가지는 위에서 선언한 대조 불가 자리다. 이 시험으로 처음 쓴 정규식 네 개가 여러 자리를 한꺼번에 집는 것을 찾았다.
+- 처음 붙였을 때 어긋난 자리가 두 곳 있었다 — `SUMMARY.md` 의 참고 기준 수(문서 5개, 실제 7개. V13b·V13c 가 늘어난 뒤 안 고쳤다)와 유닛 테스트 수(문서 18개, 실제 19개).
 
 ## 실행
 
@@ -74,7 +91,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\python.exe run_all.py            # 전체 1회 실행 후 검증
 .venv\Scripts\python.exe run_all.py --repro    # 전체 2회 실행해 결과 비교 후 검증
 .venv\Scripts\python.exe validate_selftest.py  # 검증 기준이 실제로 걸러내는지 역방향 시험
-.venv\Scripts\python.exe tests/test_stats.py   # 유닛 테스트 18개
+.venv\Scripts\python.exe tests/test_stats.py   # 유닛 테스트 19개
 .venv\Scripts\python.exe tests/test_stats.py --reverse   # 식을 틀리게 바꿔 검사가 잡는지
 ```
 

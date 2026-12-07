@@ -59,7 +59,7 @@
 기준은 `docs/analysis_plan.md`에 정의되어 있고, 판정은 `scripts/validate.py`가 자동으로 한다. 전체 표는 [results/validation_report.md](results/validation_report.md). 기준을 문서로 정리한 시점은 첫 탐색 실행 뒤이며, 그 경위는 계획서 8절에 있다.
 
 - 필수 기준 13개: 모두 통과
-- 참고 기준 5개: 2개 통과, 3개 미달
+- 참고 기준 7개: 4개 통과, 3개 미달
 
 | ID | 검증 항목 | 결과 | 판정 |
 |---|---|---|---|

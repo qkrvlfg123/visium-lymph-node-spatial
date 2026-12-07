@@ -29,3 +29,9 @@ jobs:
 
       - name: 검증 도구 역방향 시험
         run: python validate_selftest.py
+
+      - name: 문서 수치 대조 (README·SUMMARY 를 결과 파일과 맞춰 봄)
+        run: python scripts/check_doc_numbers.py
+
+      - name: 문서 수치 대조의 역방향 시험
+        run: python scripts/check_doc_numbers.py --selftest
