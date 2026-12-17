@@ -1,12 +1,12 @@
-"""문서 수치 대조의 역방향 시험: 일부러 틀리게 바꾸고 대조가 실패하는지 본다.
+"""문서 수치 대조의 역방향 시험: 일부러 틀리게 바꾸고 대조가 실패하는지 봅니다.
 
 하는 일: 저장소를 임시 폴더로 복사해 한 군데씩 바꾸고 `check_doc_numbers.py`를 돌려,
-        **실패해야 할 때 실패하는지** 확인한다.
-필요한 이유: 통과만 확인하면 대조가 아무것도 보고 있지 않아도 모른다. 정규식이 느슨해 엉뚱한
-        자리를 집거나, 자리를 아예 못 찾고도 통과로 끝나는 경우를 이 시험이 잡는다.
-        실제로 처음 쓴 정규식 네 개가 여러 자리를 한꺼번에 집었고, 그것을 이 방식으로 찾았다.
-규칙: 잡혀야 하는 사례가 잡히지 않으면 종료 코드 1로 끝난다. 잡히지 않는 것이 맞는 사례는
-      근거를 적어 둔다(커밋된 산출물에 출처가 없는 자리).
+        **실패해야 할 때 실패하는지** 확인합니다.
+필요한 이유: 통과만 확인하면 대조가 아무것도 보고 있지 않아도 모릅니다. 정규식이 느슨해 엉뚱한
+        자리를 집거나, 자리를 아예 못 찾고도 통과로 끝나는 경우를 이 시험이 잡습니다.
+        실제로 처음 쓴 정규식 네 개가 여러 자리를 한꺼번에 집었고, 그것을 이 방식으로 찾았습니다.
+규칙: 잡혀야 하는 사례가 잡히지 않으면 종료 코드 1로 끝납니다. 잡히지 않는 것이 맞는 사례는
+      근거를 적어 둡니다(커밋된 산출물에 출처가 없는 자리).
 
     python scripts/check_doc_numbers.py --selftest
 """
@@ -22,13 +22,13 @@ COPY = ["README.md", "SUMMARY.md", "config.toml", "scripts", "results", "tests",
 
 
 def sub(rel, old, new):
-    """파일에서 문자열 하나를 바꾼다. 그 문자열이 정확히 한 번 나와야 한다."""
+    """파일에서 문자열 하나를 바꿉니다. 그 문자열이 정확히 한 번 나와야 합니다."""
     def apply(d):
         f = d / rel
         text = f.read_text(encoding="utf-8")
         n = text.count(old)
         if n != 1:
-            raise AssertionError(f"{rel} 에서 '{old[:30]}' 이 {n}번 나온다(1번이어야 바꿀 수 있다)")
+            raise AssertionError(f"{rel} 에서 '{old[:30]}' 이 {n}번 나옵니다(1번이어야 바꿀 수 있습니다)")
         f.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
     return apply
 
@@ -43,7 +43,7 @@ def edit_json(rel, fn):
 
 
 def set_bin_expr(d):
-    """재계산이 쓰는 CSV 를 건드린다. 평균 발현량 열을 뒤집어 상관을 바꾼다."""
+    """재계산이 쓰는 CSV 를 건드립니다. 평균 발현량 열을 뒤집어 상관을 바꿉니다."""
     f = d / "results/moran_all_genes.csv"
     lines = f.read_text(encoding="utf-8").splitlines()
     head, rows = lines[0], lines[1:]
@@ -60,7 +60,7 @@ CASES = [
     ("C02", "결과 파일의 spot 수", edit_json("results/metrics/step1_load.json", lambda d: d.update(n_spots=4000)), True),
     ("C03", "SUMMARY 의 유전자 수", sub("SUMMARY.md", "× 유전자 36,601개", "× 유전자 36,000개"), True),
     ("C04", "README 의 QC 후 유전자 수", sub("README.md", ", 유전자 19,812개", ", 유전자 19,000개"), True),
-    ("C05", "SUMMARY 의 QC 후 유전자 수", sub("SUMMARY.md", "유전자는 19,812개가 남았다", "유전자는 19,000개가 남았다"), True),
+    ("C05", "SUMMARY 의 QC 후 유전자 수", sub("SUMMARY.md", "유전자는 19,812개가 남았습니다", "유전자는 19,000개가 남았습니다"), True),
     ("C06", "결과 파일의 총량 배수", edit_json("results/metrics/step3_normalize.json", lambda d: d.update(raw_total_max_over_min=12.4)), True),
     ("C07", "config 의 HVG 수", sub("config.toml", "n_hvg = 2000", "n_hvg = 3000"), True),
     ("C08", "config 의 주성분 수", sub("config.toml", "n_pcs = 30", "n_pcs = 40"), True),
@@ -95,12 +95,12 @@ CASES = [
      sub("README.md", "기준값을 0.60 으로 내리면 셋 다 통과하지만",
          "기준값을 0.40 으로 내리면 셋 다 통과하지만"), True),
     ("C28", "대조 불가로 선언한 자리의 문장을 바꿈",
-     sub("README.md", "이 되어 통과한다", "가 된다고 본다"), True),
+     sub("README.md", "이 되어 통과합니다", "가 된다고 봅니다"), True),
     ("C29", "대조 불가로 선언한 값 자체(0.003)",
      sub("README.md", "상관이 **0.003**", "상관이 **0.300**"), False),
-    # 출처가 커밋돼 있지 않아 대조할 수 없다고 선언한 자리다. 바꿔도 걸리지 않는 것이 맞다.
+    # 출처가 커밋돼 있지 않아 대조할 수 없다고 선언한 자리입니다. 바꿔도 걸리지 않는 것이 맞습니다.
     ("C30", "데이터 크기(약 39MB)", sub("README.md", "약 39MB", "약 80MB"), False),
-    # 내려받아 봐야 아는 값이라 결과 파일에 없다.
+    # 내려받아 봐야 아는 값이라 결과 파일에 없습니다.
 ]
 
 
@@ -138,7 +138,7 @@ def main():
     caught_n = sum(1 for r in results if r[2])
     print(f"\n{len(CASES)}개 중 {caught_n}개를 대조가 잡아냈다(잡혀야 하는 것 {expected}개). 기대와 다른 사례 {wrong}개.")
     if wrong:
-        print("기대와 다른 사례가 있다. 대조가 보고 있어야 할 것을 놓치고 있다. (종료 코드 1)")
+        print("기대와 다른 사례가 있습니다. 대조가 보고 있어야 할 것을 놓치고 있습니다. (종료 코드 1)")
         return 1
     return 0
 

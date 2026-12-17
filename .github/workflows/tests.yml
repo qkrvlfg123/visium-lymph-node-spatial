@@ -1,7 +1,7 @@
 # 검증 도구의 역방향 시험 자동 실행. 저장소에 담긴 결과 파일만 쓰고 데이터 다운로드나
-# 재분석을 하지 않는다. 검증 스크립트 자체는 표준 라이브러리만 쓰지만
-# scripts/common.py 가 matplotlib·numpy 를 불러오므로 그 둘만 고정 버전으로 설치한다.
-# (scanpy·squidpy 는 분석 단계에서만 쓰여 설치하지 않는다)
+# 재분석을 하지 않습니다. 검증 스크립트 자체는 표준 라이브러리만 쓰지만
+# scripts/common.py 가 matplotlib·numpy 를 불러오므로 그 둘만 고정 버전으로 설치합니다.
+# (scanpy·squidpy 는 분석 단계에서만 쓰여 설치하지 않습니다)
 name: tests
 
 on:

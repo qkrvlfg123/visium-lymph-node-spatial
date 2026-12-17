@@ -1,12 +1,12 @@
 """검증 도구의 역방향 시험.
 
 하는 일: 지표 파일(results/metrics/*.json)과 문서를 임시 폴더로 복사해 값을 하나씩 일부러
-        어긋나게 바꾸고, 그 폴더에서 scripts/validate.py를 돌려 판정이 바뀌는지 확인한다.
-필요한 이유: 기준이 통과로 나오는 것만으로는 그 기준이 무언가를 실제로 걸러내는지 알 수 없다.
-            바꿔도 판정이 그대로인 기준은 아무것도 덮지 못하는 기준이다.
-규칙: 기대한 판정으로 바뀌지 않은 기준이 하나라도 있으면 종료 코드 1로 끝난다.
-      원본 results/와 문서는 바꾸지 않는다. 데이터를 읽지 않으므로 몇 초 안에 끝난다.
-      이 파일은 scripts/ 밖에 둔다. scripts/ 안에 두면 코드 지문이 바뀌어 V15가 미실행으로 돌아간다.
+        어긋나게 바꾸고, 그 폴더에서 scripts/validate.py를 돌려 판정이 바뀌는지 확인합니다.
+필요한 이유: 기준이 통과로 나오는 것만으로는 그 기준이 무언가를 실제로 걸러내는지 알 수 없습니다.
+            바꿔도 판정이 그대로인 기준은 아무것도 덮지 못하는 기준입니다.
+규칙: 기대한 판정으로 바뀌지 않은 기준이 하나라도 있으면 종료 코드 1로 끝납니다.
+      원본 results/와 문서는 바꾸지 않습니다. 데이터를 읽지 않으므로 몇 초 안에 끝납니다.
+      이 파일은 scripts/ 밖에 둡니다. scripts/ 안에 두면 코드 지문이 바뀌어 V15가 미실행으로 돌아갑니다.
 
 사용법: .venv\\Scripts\\python.exe validate_selftest.py
 """
@@ -55,7 +55,7 @@ def break_v06(tmp):
 
 
 def break_v07(tmp):
-    """알려진 표지 묶음들이 모두 같은 클러스터를 가리키게 바꾼다."""
+    """알려진 표지 묶음들이 모두 같은 클러스터를 가리키게 바꿉니다."""
     def f(d):
         for k in d["marker_set_top_cluster"]:
             d["marker_set_top_cluster"][k] = "0"
@@ -63,7 +63,7 @@ def break_v07(tmp):
 
 
 def break_v07b(tmp):
-    """이름을 붙인 클러스터의 대표 유전자 목록을 비운다 → 이름표의 근거가 사라져야 한다."""
+    """이름을 붙인 클러스터의 대표 유전자 목록을 비운다 → 이름표의 근거가 사라져야 합니다."""
     def f(d):
         for k in d["top_markers"]:
             d["top_markers"][k] = []
@@ -71,7 +71,7 @@ def break_v07b(tmp):
 
 
 def break_v08(tmp):
-    """참고 기준이라 지금은 미달이다. 반대 방향으로(통과 쪽으로) 바꿔 판정이 따라오는지 본다."""
+    """참고 기준이라 지금은 미달입니다. 반대 방향으로(통과 쪽으로) 바꿔 판정이 따라오는지 봅니다."""
     edit_metric(tmp, "step4_cluster", lambda d: d.update(seed_ari_mean=0.95, seed_ari_min=0.93))
 
 
@@ -88,23 +88,23 @@ def break_v12(tmp):
 
 
 def break_v13(tmp):
-    """참고 기준이라 지금은 미달이다. 상관을 낮춰 판정이 따라오는지 본다."""
+    """참고 기준이라 지금은 미달입니다. 상관을 낮춰 판정이 따라오는지 봅니다."""
     edit_metric(tmp, "step6_moran", lambda d: d.update(I_mean_expr_spearman=0.10))
 
 
 def break_v13b(tmp):
-    """상위 SVG 가운데 발현량 맞춘 대조군보다 I 가 낮은 유전자가 많다고 바꾼다."""
+    """상위 SVG 가운데 발현량 맞춘 대조군보다 I 가 낮은 유전자가 많다고 바꿉니다."""
     edit_metric(tmp, "step6_moran", lambda d: d.update(matched_pct_top_below_half=30,
                                                        matched_pct_top_median=0.42))
 
 
 def break_v13c(tmp):
-    """발현량 보정 상위 목록이 한 분위에 쏠렸다고 바꾼다 → 보정이 듣지 않는 상태."""
+    """발현량 보정 상위 목록이 한 분위에 쏠렸다고 바꿉니다 → 보정이 듣지 않는 상태."""
     edit_metric(tmp, "step6_moran", lambda d: d.update(matched_top_bin_spread=60))
 
 
 def break_v15(tmp):
-    """클러스터 라벨 해시를 바꾼다 → 저장된 2회 실행 비교가 지금 결과와 달라 미실행이 되어야 한다."""
+    """클러스터 라벨 해시를 바꿉니다 → 저장된 2회 실행 비교가 지금 결과와 달라 미실행이 되어야 합니다."""
     edit_metric(tmp, "step4_cluster", lambda d: d.update(cluster_labels_sha256="0" * 64))
 
 
@@ -115,7 +115,7 @@ def break_v16(tmp):
 
 
 def break_v17(tmp):
-    """문서에 적힌 핵심 수치 하나를 다른 값으로 바꾼다 → 지표 파일과 어긋나야 한다."""
+    """문서에 적힌 핵심 수치 하나를 다른 값으로 바꿉니다 → 지표 파일과 어긋나야 합니다."""
     m2 = json.loads(metric(tmp, "step2_qc").read_text(encoding="utf-8"))
     removed = f"{m2['n_spots_before'] - m2['n_spots_after']}개"
     p = tmp / "SUMMARY.md"
@@ -146,21 +146,21 @@ CASES = [
 
 
 def exit_code(tmp):
-    """임시 폴더에서 검증을 돌리고 종료 코드만 돌려준다."""
+    """임시 폴더에서 검증을 돌리고 종료 코드만 돌려줍니다."""
     proc = subprocess.run([sys.executable, str(tmp / "scripts" / "validate.py")], cwd=str(tmp),
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     return proc.returncode
 
 
 def exit_code_cases(base, works):
-    """종료 코드 자체를 시험한다.
+    """종료 코드 자체를 시험합니다.
 
-    기준별 판정(위 CASES)과 전체 종료 코드는 다른 것이다. 2026-12-07 까지 검증은
-    필수 기준이 "미실행" 이어도 종료 코드 0 으로 끝났다. 보고서 글에는 미실행이라고
-    적히지만, 종료 코드만 보는 쪽에서는 통과로 읽혔다. 그래서 종료 코드도 시험한다.
+    기준별 판정(위 CASES)과 전체 종료 코드는 다른 것입니다. 2026-12-07 까지 검증은
+    필수 기준이 "미실행" 이어도 종료 코드 0 으로 끝났습니다. 보고서 글에는 미실행이라고
+    적히지만, 종료 코드만 보는 쪽에서는 통과로 읽혔습니다. 그래서 종료 코드도 시험합니다.
 
-    대조를 함께 본다. 바꾸지 않은 상태가 0 으로 끝나는지도 확인해야 변조를 잡았다는
-    말이 성립한다.
+    대조를 함께 봅니다. 바꾸지 않은 상태가 0 으로 끝나는지도 확인해야 변조를 잡았다는
+    말이 성립합니다.
     """
     rows = []
     cases = [
@@ -193,12 +193,12 @@ def prepare(dst):
 
 
 def judge(tmp, cid):
-    """임시 폴더에서 검증을 돌리고 해당 기준의 판정을 돌려준다.
+    """임시 폴더에서 검증을 돌리고 해당 기준의 판정을 돌려줍니다.
 
-    검증이 판정 파일을 남기지 못하면(불러오기 실패·예외 등) "오류" 를 돌려준다.
-    돌리기 전에 이전 판정 파일을 지운다. 지우지 않으면 검증이 죽어도 직전 판정이
-    그대로 읽혀 "통과" 로 오인된다.
-    종료 코드는 기준 미달일 때도 0 이 아니므로 크래시 판별에 쓰지 않는다.
+    검증이 판정 파일을 남기지 못하면(불러오기 실패·예외 등) "오류" 를 돌려줍니다.
+    돌리기 전에 이전 판정 파일을 지웁니다. 지우지 않으면 검증이 죽어도 직전 판정이
+    그대로 읽혀 "통과" 로 오인됩니다.
+    종료 코드는 기준 미달일 때도 0 이 아니므로 크래시 판별에 쓰지 않습니다.
     """
     out = metric(tmp, "validation")
     out.unlink(missing_ok=True)
@@ -206,7 +206,7 @@ def judge(tmp, cid):
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     if not out.exists():
         tail = [ln for ln in (proc.stderr or proc.stdout or "").splitlines() if ln.strip()]
-        print(f"  [오류] {cid}: 검증이 판정 파일을 남기지 못했다 (exit {proc.returncode})"
+        print(f"  [오류] {cid}: 검증이 판정 파일을 남기지 못했습니다 (exit {proc.returncode})"
               + (f" — {tail[-1][:120]}" if tail else ""))
         return "오류"
     checks = json.loads(out.read_text(encoding="utf-8"))["checks"]

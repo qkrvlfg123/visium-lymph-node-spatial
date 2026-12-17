@@ -1,9 +1,9 @@
-"""검증: 미리 정한 기준(docs/analysis_plan.md, config.toml)으로 결과를 판정한다.
+"""검증: 미리 정한 기준(docs/analysis_plan.md, config.toml)으로 결과를 판정합니다.
 
 하는 일: 각 단계가 저장한 results/metrics/*.json을 읽어 기준별 통과 여부를 판정하고
-        results/validation_report.md로 기록한다.
-규칙: "필수" 기준이 하나라도 미달이면 종료 코드 1로 끝난다. "참고" 기준 미달은 한계로 기록한다.
-      재현성(V15)은 지금의 코드와 설정으로 2회 실행 비교를 마친 경우에만 판정하고, 아니면 "미실행"으로 적는다.
+        results/validation_report.md로 기록합니다.
+규칙: "필수" 기준이 하나라도 미달이면 종료 코드 1로 끝납니다. "참고" 기준 미달은 한계로 기록합니다.
+      재현성(V15)은 지금의 코드와 설정으로 2회 실행 비교를 마친 경우에만 판정하고, 아니면 "미실행"으로 적습니다.
 """
 import json
 import sys
@@ -21,7 +21,7 @@ checks = []
 
 
 def add(cid, kind, name, criterion, observed, passed, note=None):
-    """note: 미달일 때 보고서에 적을 설명. 없으면 기본 문장을 쓴다."""
+    """note: 미달일 때 보고서에 적을 설명. 없으면 기본 문장을 씁니다."""
     checks.append({"id": cid, "kind": kind, "name": name, "criterion": criterion, "observed": observed,
                    "passed": None if passed is None else bool(passed), "note": note})
 
@@ -55,32 +55,32 @@ _res_k = m4["resolution_n_clusters"]
 add("V08", "참고", "난수 시드 안정성", f"시드를 바꾼 결과와의 평균 ARI {V['min_seed_ari_mean']} 이상",
     f"평균 {m4['seed_ari_mean']:.3f} (최소 {m4['seed_ari_min']:.3f})", m4["seed_ari_mean"] >= V["min_seed_ari_mean"],
     note=(f"관측값 평균 {m4['seed_ari_mean']:.3f} (최소 {m4['seed_ari_min']:.3f}). 기준을 바꾸지 않고 "
-          f"원인을 나눠 쟀다. **클러스터 개수가 달라져서 생긴 것이 아니다** — 기준과 같은 "
+          f"원인을 나눠 쟀습니다. **클러스터 개수가 달라져서 생긴 것이 아닙니다**. 기준과 같은 "
           f"{m4['n_clusters']}개가 나온 시드 {len(_same_k_seed)}개만 봐도 평균 {_same_k_mean:.3f} 로 "
-          f"여전히 미달이다. 움직이는 것은 개수가 아니라 **경계 spot 의 소속**이다. "
+          f"여전히 미달입니다. 움직이는 것은 개수가 아니라 **경계 spot 의 소속**입니다. "
           f"해상도를 바꾸면 클러스터 수가 {_res_k['0.3']} → {_res_k['1.5']}개로 매끄럽게 "
-          f"변한다({', '.join(f'{k}→{v}' for k, v in _res_k.items())}) — 끊어진 구역이 아니라 "
-          f"이어진 기울기를 자르고 있다는 뜻이다. 림프절은 배중심에서 외투층, T세포 구역으로 "
-          f"발현이 이어지므로 '정확히 몇 개'라는 답이 없다. 합의 클러스터링(여러 시드를 평균)을 "
+          f"변합니다({', '.join(f'{k}→{v}' for k, v in _res_k.items())}) — 끊어진 구역이 아니라 "
+          f"이어진 기울기를 자르고 있다는 뜻입니다. 림프절은 배중심에서 외투층, T세포 구역으로 "
+          f"발현이 이어지므로 '정확히 몇 개'라는 답이 없습니다. 합의 클러스터링(여러 시드를 평균)을 "
           f"쓰면 이 기준은 통과하지만, 그때 V08 은 **스스로 평균한 것의 안정성**을 재게 되어 "
-          f"묻던 질문이 사라진다. 해상도를 바꿔 통과시킬 수 있는지도 7가지로 전수 확인했다"
+          f"묻던 질문이 사라집니다. 해상도를 바꿔 통과시킬 수 있는지도 7가지로 전수 확인했습니다"
           f"(`scripts/stability_sweep.py`, `results/stability_sweep.json`) — 해상도 0.6(8개)만 "
-          f"V08 을 넘고(0.827) 그때도 V09 는 0.688 로 미달이다. 거칠게 자르면 안정해진다는 것도 "
-          f"사실이 아니었다(해상도 0.2 에서 V08 0.759, V09 0.461). 0.6 을 고를 독립적인 이유가 "
-          f"없어 옮기지 않았다 — 검사를 통과시키려고 분석 설정을 옮기는 것은 기준값을 내리는 것과 "
-          f"같다. 그래서 미달로 남긴다. `docs/decision_log.md`와 `SUMMARY.md`에 기록한다."))
+          f"V08 을 넘고(0.827) 그때도 V09 는 0.688 로 미달입니다. 거칠게 자르면 안정해진다는 것도 "
+          f"사실이 아니었습니다(해상도 0.2 에서 V08 0.759, V09 0.461). 0.6 을 고를 독립적인 이유가 "
+          f"없어 옮기지 않았습니다. 검사를 통과시키려고 분석 설정을 옮기는 것은 기준값을 내리는 것과 "
+          f"같습니다. 그래서 미달로 남깁니다. `docs/decision_log.md`와 `SUMMARY.md`에 기록합니다."))
 _same_k_pcs = {k: v for k, v in m4["pcs_ari"].items()
                if m4["pcs_n_clusters"][k] == m4["n_clusters"]}
 add("V09", "참고", "PC 개수 민감도", f"PC 개수를 바꾼 결과와의 최소 ARI {V['min_pcs_ari_min']} 이상",
     f"최소 {m4['pcs_ari_min']:.3f}", m4["pcs_ari_min"] >= V["min_pcs_ari_min"],
-    note=(f"관측값 최소 {m4['pcs_ari_min']:.3f}. PC 개수를 바꾸면 클러스터 수부터 달라진다"
+    note=(f"관측값 최소 {m4['pcs_ari_min']:.3f}. PC 개수를 바꾸면 클러스터 수부터 달라집니다"
           f"({', '.join(f'PC {k}→{v}개' for k, v in m4['pcs_n_clusters'].items())}; "
           f"기준은 PC {m4['params']['n_pcs']}개에서 {m4['n_clusters']}개). 개수가 다르면 ARI 는 "
-          f"1 이 될 수 없으므로 그만큼은 기준 자체가 닿기 어렵다. 다만 그것만이 원인은 아니다 — "
+          f"1 이 될 수 없으므로 그만큼은 기준 자체가 닿기 어렵습니다. 다만 그것만이 원인은 아닙니다 — "
           f"기준과 같은 개수가 나온 "
           f"{', '.join(f'PC {k}개의 ARI {v:.3f}' for k, v in _same_k_pcs.items()) or '경우가 없고'}"
-          f" 로 역시 미달이다. V08 과 같은 성질이고, 같은 이유로 미달로 남긴다. "
-          f"`docs/decision_log.md`와 `SUMMARY.md`에 기록한다."))
+          f" 로 역시 미달입니다. V08 과 같은 성질이고, 같은 이유로 미달로 남깁니다. "
+          f"`docs/decision_log.md`와 `SUMMARY.md`에 기록합니다."))
 add("V10", "필수", "Moran's I 계산 정확성", f"공식 직접 계산과 squidpy 값의 차이 {V['moran_manual_abs_tol']:g} 미만", f"최대 차이 {m6['manual_max_abs_diff']:.1e}", m6["manual_max_abs_diff"] < V["moran_manual_abs_tol"])
 add("V11", "필수", "위치 셔플 음성 대조", f"위치를 섞은 뒤 I 절댓값의 최대값 {V['max_shuffled_abs_I']} 미만", f"최대 {m6['shuffle_max_abs']:.4f} (실제 평균 {m6['shuffle_real_mean']:.3f})", m6["shuffle_max_abs"] < V["max_shuffled_abs_I"])
 add("V12", "필수", "순열 검정", f"상위 유전자 중 p < {ALPHA}인 비율 {V['min_top_perm_sig_frac']:.0%} 이상, I가 0에 가까운 유전자 중에서는 {V['max_null_perm_sig_frac']:.0%} 이하",
@@ -88,19 +88,19 @@ add("V12", "필수", "순열 검정", f"상위 유전자 중 p < {ALPHA}인 비�
 add("V13", "참고", "Moran's I의 발현량 편향", f"I와 평균 발현량의 순위 상관 {V['max_I_mean_expr_spearman']} 미만",
     f"{m6['I_mean_expr_spearman']:.3f} (상위 {m6['n_bias_top']}개 중 리보솜 {m6['bias_top_n_ribo']}개)",
     m6["I_mean_expr_spearman"] < V["max_I_mean_expr_spearman"],
-    note=(f"관측값 {m6['I_mean_expr_spearman']:.3f}. 기준을 바꾸지 않고 원인을 나눠 쟀다(step6 점검 5). "
+    note=(f"관측값 {m6['I_mean_expr_spearman']:.3f}. 기준을 바꾸지 않고 원인을 나눠 쟀습니다(step6 점검 5). "
           f"발현 {CFG['moran']['n_matched_bins']}분위 안에서의 |상관| 중앙값은 "
-          f"{m6['within_bin_spearman_abs_median']:.3f} 로, 상관은 분위 안이 아니라 **분위 사이**에서 생긴다 — "
-          f"분위별 I 중앙값이 -0.003 에서 0.050 까지 단조로 오른다. "
-          f"처음에는 이것을 '검출 바닥 탓'으로 적었으나, 재어 보니 틀렸다. "
-          f"발현량 바닥을 올려도 상관이 사라지지 않고 **더 세진다** — "
+          f"{m6['within_bin_spearman_abs_median']:.3f} 로, 상관은 분위 안이 아니라 **분위 사이**에서 생깁니다 — "
+          f"분위별 I 중앙값이 -0.003 에서 0.050 까지 단조로 오릅니다. "
+          f"처음에는 이것을 '검출 바닥 탓'으로 적었으나, 재어 보니 틀렸습니다. "
+          f"발현량 바닥을 올려도 상관이 사라지지 않고 **더 세집니다** — "
           f"바닥 0(전체 19,812개) 0.567, 바닥 1.0(1,453개) 0.592, 바닥 2.0(278개) 0.729. "
-          f"전 구간에 걸친 완만한 추세이고, 낮은 쪽을 잘라 없앨 수 있는 것이 아니다. "
-          f"count 가 많은 유전자가 공간 구조를 덜 잡음 속에 보여 주는 측정 성질로 보인다. "
-          f"다만 상위 목록이 발현량으로 만들어진 것은 아니다(V13b). "
-          f"순위 자체는 거칠다 — 발현량을 보정하면 상위 {m6['n_bias_top']}개 중 "
-          f"{m6['matched_top_overlap_raw']}개만 남는다(V13c, `results/moran_expr_matched.csv`). "
-          f"두 순위를 모두 남기고, 원래 I 순위만으로 생물학적 중요도를 읽지 않는다."))
+          f"전 구간에 걸친 완만한 추세이고, 낮은 쪽을 잘라 없앨 수 있는 것이 아닙니다. "
+          f"count 가 많은 유전자가 공간 구조를 덜 잡음 속에 보여 주는 측정 성질로 보입니다. "
+          f"다만 상위 목록이 발현량으로 만들어진 것은 아닙니다(V13b). "
+          f"순위 자체는 거칠습니다. 발현량을 보정하면 상위 {m6['n_bias_top']}개 중 "
+          f"{m6['matched_top_overlap_raw']}개만 남습니다(V13c, `results/moran_expr_matched.csv`). "
+          f"두 순위를 모두 남기고, 원래 I 순위만으로 생물학적 중요도를 읽지 않습니다."))
 add("V13b", "참고", "상위 SVG가 발현량 때문인지", f"상위 {m6['n_bias_top']}개 가운데 발현량 맞춘 대조군의 중앙값보다 I가 낮은 유전자 {V['max_matched_top_below_half']}개 이하",
     f"{m6['matched_pct_top_below_half']}개 (대조군 대비 백분위 중앙 {m6['matched_pct_top_median']:.1%})",
     m6["matched_pct_top_below_half"] <= V["max_matched_top_below_half"])
@@ -109,7 +109,7 @@ add("V13c", "참고", "발현량 보정 순위의 균등성", f"보정 상위 {m
     m6["matched_top_bin_spread"] <= V["max_matched_top_bin_spread"])
 add("V14", "참고", "클러스터의 측정량 편향", f"클러스터가 설명하는 log 총 count 분산 비율 {V['max_depth_eta2_by_cluster']} 미만", f"{m4['depth_eta2_by_cluster']:.3f}", m4["depth_eta2_by_cluster"] < V["max_depth_eta2_by_cluster"])
 
-# V15: 재현성 비교가 지금의 코드·설정·결과에 대한 것일 때만 판정한다
+# V15: 재현성 비교가 지금의 코드·설정·결과에 대한 것일 때만 판정합니다
 repro_name = "재현성"
 repro_crit = f"전체를 두 번 실행해 클러스터 라벨이 같고 Moran's I 최대 차이 {V['repro_moran_abs_tol']:g} 미만"
 if repro is None:
@@ -124,7 +124,7 @@ lo, hi = V["edge_depth_ratio_range"]
 ratio = ma["bias"]["edge_interior_counts_ratio"]
 add("V16", "참고", "가장자리 측정량 편향", f"가장자리와 내부의 총 count 중앙값 비가 {lo}~{hi}", f"{ratio:.3f}", lo <= ratio <= hi)
 
-# V17: 손으로 쓴 문서의 핵심 수치를 지표 파일의 값과 대조한다 (문서에 그 문자열이 있어야 통과)
+# V17: 손으로 쓴 문서의 핵심 수치를 지표 파일의 값과 대조합니다 (문서에 그 문자열이 있어야 통과)
 S, ST, QA, DL = "SUMMARY.md", "STORY.md", "docs/qa_notes.md", "docs/decision_log.md"
 n_removed = m2["n_spots_before"] - m2["n_spots_after"]
 facts = [
@@ -184,27 +184,27 @@ lines += ["", "## 미달 항목의 처리", ""]
 if not must_fail and not ref_fail and not must_pending:
     lines.append("미달 항목 없음.")
 for c in must_fail:
-    lines.append(f"- **{c['id']} {c['name']} (필수 미달)**: 관측값 {c['observed']}. 원인을 확인하기 전에는 결과를 쓰지 않는다.")
+    lines.append(f"- **{c['id']} {c['name']} (필수 미달)**: 관측값 {c['observed']}. 원인을 확인하기 전에는 결과를 쓰지 않습니다.")
 for c in must_pending:
     lines.append(f"- **{c['id']} {c['name']} (필수 미실행)**: {c['observed']}")
 for c in ref_fail:
     if c.get("note"):
         lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: {c['note']}")
     else:
-        lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록한다.")
+        lines.append(f"- **{c['id']} {c['name']} (참고 미달)**: 관측값 {c['observed']}. 결과 해석의 한계로 `docs/decision_log.md`와 `SUMMARY.md`에 기록합니다.")
 lines.append("")
 (OUT / "validation_report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 save_metrics("validation", {"checks": checks, "n_must_fail": len(must_fail), "n_must_pending": len(must_pending), "n_reference_fail": len(ref_fail)})
 print("\n".join(lines))
-# 필수 기준이 미실행이면 "검증됨" 이라고 말할 수 없다. 미달과 뜻이 다르므로 종료 코드를
-# 2 로 구분하되, 0 으로 끝내지는 않는다. 2026-12-07 까지는 미실행을 보고서 글로만 남기고
-# 0 으로 끝냈다 - 재현성(V15)을 한 번도 안 돌린 상태에서도 통과로 읽혔다.
+# 필수 기준이 미실행이면 "검증됨" 이라고 말할 수 없습니다. 미달과 뜻이 다르므로 종료 코드를
+# 2 로 구분하되, 0 으로 끝내지는 않습니다. 2026-12-07 까지는 미실행을 보고서 글로만 남기고
+# 0 으로 끝냈습니다 - 재현성(V15)을 한 번도 안 돌린 상태에서도 통과로 읽혔습니다.
 if must_fail:
     print("")
-    print(f"필수 미달 {len(must_fail)}개 - 결과를 쓰지 않는다. (종료 코드 1)")
+    print(f"필수 미달 {len(must_fail)}개 - 결과를 쓰지 않습니다. (종료 코드 1)")
     sys.exit(1)
 if must_pending:
     print("")
-    print(f"필수 미실행 {len(must_pending)}개 - 검증을 끝낸 것이 아니다. (종료 코드 2)")
+    print(f"필수 미실행 {len(must_pending)}개 - 검증을 끝낸 것이 아닙니다. (종료 코드 2)")
     sys.exit(2)
 sys.exit(0)
