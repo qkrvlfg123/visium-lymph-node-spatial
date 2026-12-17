@@ -183,7 +183,7 @@ CLAIMS = [
     ("0 의 비율", only(SM, r"표의 (\d+)%가 0"), lambda: f"{round((1 - M1['nonzero_frac']) * 100)}"),
     ("QC 로 제거한 spot", both(r"spot ([\d,]+)개를? 제거"), lambda: f"{M2['n_spots_before'] - M2['n_spots_after']:,}"),
     ("QC 후 spot", both(r"제거 → ([\d,]+)개", r"제거해 ([\d,]+)개"), lambda: f"{M2['n_spots_after']:,}"),
-    ("QC 후 유전자", both(r", 유전자 ([\d,]+)개", r"유전자는 ([\d,]+)개가 남았습니다"),
+    ("QC 후 유전자", both(r", 유전자 ([\d,]+)개", r"유전자는 ([\d,]+)개가 남"),
      lambda: f"{M2['n_genes_after']:,}"),
     ("총량 배수", both(r"총량 ([\d.]+)배"), lambda: f"{M3['raw_total_max_over_min']:.1f}"),
     ("분산 몫 전", both(r"분산 몫 \*?\*?([\d.]+)%"), lambda: f"{M3['top10_var_share_before'] * 100:.1f}"),
@@ -218,7 +218,7 @@ CLAIMS = [
     ("대조군보다 낮은 유전자", only(RD, r"대조군보다 낮은 유전자 (\d+)개"), lambda: str(M6["matched_pct_top_below_half"])),
     ("보정 전 리보솜 수", only(RD, r"리보솜 (\d+)개"), lambda: str(M6["bias_top_n_ribo"])),
     ("보정 후 리보솜 수", only(RD, r"리보솜 \d+개가 \*?\*?(\d+)개"), lambda: str(M6["matched_top_n_ribo"])),
-    ("원래 상위와 겹친 수", only(RD, r"\*?\*?(\d+)개만\*?\*? 겹칩니다"), lambda: str(M6["matched_top_overlap_raw"])),
+    ("원래 상위와 겹친 수", only(RD, r"\*?\*?(\d+)개만\*?\*? 겹"), lambda: str(M6["matched_top_overlap_raw"])),
     ("해상도 전수 개수", only(RD, r"해상도 (\d+)가지"), lambda: str(len(SWEEP))),
     ("V08 을 넘는 해상도", only(RD, r"해상도 ([\d.]+) 만 V08"),
      lambda: "/".join(str(r["resolution"]) for r in SWEEP if r["V08"])),
@@ -241,7 +241,7 @@ UNCHECKABLE = [
      "파이프라인을 고쳐 지표로 남기면 대조할 수 있으나, 코드를 바꾸면 재현성(V15)이 미실행이 됩니다."),
     ("데이터 크기", only(RD, r"약 (\d+)MB"),
      "내려받는 파일 크기는 결과 파일에 적히지 않습니다. 실제로 내려받아 봐야 압니다."),
-    ("실행 시간", only(RD, r"약 (\d+)분 걸립니다"),
+    ("실행 시간", only(RD, r"약 (\d+)분 걸"),
      "실행 시간은 컴퓨터마다 다르고 결과 파일에 적히지 않습니다. 실제로 돌려 봐야 압니다."),
 ]
 
