@@ -10,6 +10,14 @@ import sys
 
 from common import CFG, OUT, ROOT, code_fingerprint, load_metrics, save_metrics
 
+# 출력을 파이프·파일로 넘기면 Windows 가 콘솔 기본 인코딩(cp949)을 잡아 '—'·'−' 를
+# 찍다가 UnicodeEncodeError 로 죽습니다. 판정 파일을 쓴 뒤에 죽으므로 종료 코드만 보는 쪽에는
+# 크래시가 "미달" 로 읽힙니다.
+# 출력 인코딩을 utf-8 로 고정해 막습니다.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
 V = CFG["validation"]
 ALPHA = CFG["stats"]["alpha"]
 m1, ma, m2, m3 = load_metrics("step1_load"), load_metrics("step1b_audit"), load_metrics("step2_qc"), load_metrics("step3_normalize")

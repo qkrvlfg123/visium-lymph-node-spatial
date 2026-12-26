@@ -24,6 +24,14 @@ import sys
 import tomllib
 from pathlib import Path
 
+# 출력을 파이프·파일로 넘기면 Windows 가 콘솔 기본 인코딩(cp949)을 잡아 '—'·'−' 를
+# 찍다가 UnicodeEncodeError 로 죽습니다. 대조를 끝내지 못한 채 종료 코드 1 로 끝나므로
+# "어긋난 자리가 있다" 와 구분되지 않습니다.
+# 출력 인코딩을 utf-8 로 고정해 막습니다.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

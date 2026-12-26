@@ -146,10 +146,17 @@ CASES = [
 
 
 def exit_code(tmp):
-    """임시 폴더에서 검증을 돌리고 종료 코드만 돌려줍니다."""
+    """임시 폴더에서 검증을 돌리고 (종료 코드, 크래시 여부) 를 돌려줍니다.
+
+    크래시를 따로 돌려주는 이유: 종료 코드는 기준 미달일 때도 0 이 아니므로, 검증이
+    예외로 죽은 것과 미달로 끝난 것이 같은 숫자로 보입니다. 2026-12-26 에 실제로 그랬습니다 -
+    validate.py 가 출력 인코딩 때문에 UnicodeEncodeError 로 죽으면서 E00(바꾸지 않은 상태)
+    이 1 을 받아 "덮이지 않은 기준" 으로 보고됐고, 원인은 기준이 아니라 크래시였습니다.
+    """
     proc = subprocess.run([sys.executable, str(tmp / "scripts" / "validate.py")], cwd=str(tmp),
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return proc.returncode
+    crashed = "Traceback (most recent call last)" in (proc.stderr or "")
+    return proc.returncode, crashed
 
 
 def exit_code_cases(base, works):
@@ -174,8 +181,8 @@ def exit_code_cases(base, works):
         shutil.copytree(base, work, dirs_exist_ok=True)
         if breaker is not None:
             breaker(work)
-        got = exit_code(work)
-        rows.append((name, want, got, got == want))
+        got, crashed = exit_code(work)
+        rows.append((name, want, got, got == want and not crashed, crashed))
     return rows
 
 def prepare(dst):
@@ -239,11 +246,12 @@ def main():
         exit_rows = exit_code_cases(base, works)
         print("")
         print("전체 종료 코드(기준별 판정과 별개로, 0 이 아니어야 하는 경우)")
-        for name, want, got, ok in exit_rows:
-            print(f"  {name:40s} 기대 {want}  관측 {got}  {'OK' if ok else '어긋남'}")
+        for name, want, got, ok, crashed in exit_rows:
+            verdict = "OK" if ok else ("크래시" if crashed else "어긋남")
+            print(f"  {name:40s} 기대 {want}  관측 {got}  {verdict}")
 
         bad = [r[0] for r in rows if not r[5]]
-        bad += [n.split()[0] for n, _, _, ok in exit_rows if not ok]
+        bad += [n.split()[0] for n, _, _, ok, _ in exit_rows if not ok]
         print(f"\n{len(rows)}개 중 {len(rows) - len(bad)}개가 기대대로 바뀜. 덮이지 않은 기준 {len(bad)}개"
               + (": " + ", ".join(bad) if bad else "."))
         return 1 if bad else 0
